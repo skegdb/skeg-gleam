@@ -1,0 +1,20 @@
+name = "skeg_client"
+version = "0.1.0"
+target = "erlang"
+
+description = "Gleam client for skeg (binary protocol + RESP3)."
+licences = ["Apache-2.0"]
+repository = { type = "github", user = "skegdb", repo = "skeg-gleam" }
+links = [
+    { title = "Skeg engine", href = "https://github.com/skegdb/skeg" },
+]
+
+# Status: alpha. Not yet on Hex. The wire protocol is stable; the Gleam
+# API surface may still evolve before 1.0.
+
+[dependencies]
+gleam_stdlib = ">= 0.50.0 and < 2.0.0"
+gleam_erlang = ">= 0.27.0 and < 2.0.0"
+
+[dev_dependencies]
+gleeunit = ">= 1.0.0 and < 2.0.0"

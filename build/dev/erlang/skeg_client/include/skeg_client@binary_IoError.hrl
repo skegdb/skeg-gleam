@@ -1,0 +1,1 @@
+-record(io_error, {reason :: binary()}).

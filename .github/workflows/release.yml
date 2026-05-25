@@ -1,0 +1,27 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+# Hex.pm with 2FA enabled prompts for an OTP on `gleam publish`, which
+# blocks non-interactive CI. Workaround: generate a long-lived API key
+# (Hex web UI -> Account -> API keys, or `mix hex.user key generate`)
+# and store it as the `HEX_API_KEY` repo secret. The Hex CLI used by
+# `gleam publish` honours this env var and skips the OTP prompt.
+#
+# Fallback: if the org policy later forbids long-lived keys, comment
+# this workflow out and publish manually from a developer machine.
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "27.0"
+          gleam-version: "1.5.0"
+          rebar3-version: "3"
+      - env:
+          HEX_API_KEY: ${{ secrets.HEX_API_KEY }}
+        run: gleam publish --yes

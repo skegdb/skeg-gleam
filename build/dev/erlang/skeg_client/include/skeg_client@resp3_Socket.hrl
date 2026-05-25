@@ -1,0 +1,1 @@
+-record(socket, {handle :: skeg_client@resp3:sock_handle(), buf :: bitstring()}).
