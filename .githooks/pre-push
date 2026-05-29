@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Pre-push gate: gleam format + check + test. Skip with SKIP_PREPUSH=1.
+set -euo pipefail
+[[ "${SKIP_PREPUSH:-0}" == "1" ]] && { echo "pre-push: skipped" >&2; exit 0; }
+[[ -f gleam.toml ]] || exit 0
+step() { printf "\n\033[1;36m▸ pre-push: %s\033[0m\n" "$1" >&2; }
+fail() { printf "\n\033[1;31m✗ pre-push failed at: %s\033[0m\n" "$1" >&2; exit 1; }
+TARGETS=(src)
+[[ -d test ]] && TARGETS+=(test)
+step "gleam format --check ${TARGETS[*]}"
+gleam format --check "${TARGETS[@]}" || fail "gleam format"
+step "gleam check"
+gleam check || fail "gleam check"
+if [[ -d test ]]; then
+    step "gleam test"
+    gleam test || fail "gleam test"
+fi
+printf "\n\033[1;32m✓ pre-push gate passed\033[0m\n" >&2
