@@ -8,13 +8,13 @@
 //// When SKEG_TEST_PORT is not set the suite no-ops (gleeunit lacks a
 //// "skip" primitive; each test guards with `with_socket`).
 
-import gleeunit
-import gleeunit/should
 import gleam/bit_array
 import gleam/int
 import gleam/list
 import gleam/option.{None, Some}
 import gleam/string
+import gleeunit
+import gleeunit/should
 
 import skeg_client/binary
 
@@ -107,8 +107,7 @@ pub fn set_get_roundtrip_test() {
 pub fn set_overwrites_existing_value_test() {
   with_socket(fn(socket) {
     let key = bit_array.from_string("gleam-overwrite")
-    let assert Ok(Nil) =
-      binary.set(socket, key, bit_array.from_string("first"))
+    let assert Ok(Nil) = binary.set(socket, key, bit_array.from_string("first"))
     let assert Ok(Nil) =
       binary.set(socket, key, bit_array.from_string("second"))
     let assert Ok(Some(got)) = binary.get(socket, key)
@@ -288,8 +287,7 @@ pub fn vector_delete_existing_returns_true_test() {
     let name = test_prefix <> "vdel"
     let assert Ok(Nil) =
       binary.vindex_create(socket, name, 4, binary.KindF32, binary.BackendFlat)
-    let assert Ok(Nil) =
-      binary.vset(socket, name, 1, [0.1, 0.2, 0.3, 0.4])
+    let assert Ok(Nil) = binary.vset(socket, name, 1, [0.1, 0.2, 0.3, 0.4])
     let assert Ok(True) = binary.vdel(socket, name, 1)
     let assert Ok(None) = binary.vget(socket, name, 1)
     let _ = binary.vindex_drop(socket, name)

@@ -103,7 +103,10 @@ pub fn set(
   Ok(Nil)
 }
 
-pub fn get(socket: Socket, key: BitArray) -> Result(Option(BitArray), SkegError) {
+pub fn get(
+  socket: Socket,
+  key: BitArray,
+) -> Result(Option(BitArray), SkegError) {
   let payload = encode_key_payload(key)
   case call(socket, op_get, payload) {
     Ok(body) -> decode_value_response(body) |> result.map(Some)
@@ -166,13 +169,7 @@ pub fn vindex_drop(socket: Socket, name: String) -> Result(Nil, SkegError) {
 }
 
 pub type VindexInfo {
-  VindexInfo(
-    name: String,
-    dim: Int,
-    kind: Int,
-    backend: Int,
-    n_vectors: Int,
-  )
+  VindexInfo(name: String, dim: Int, kind: Int, backend: Int, n_vectors: Int)
 }
 
 /// List every VINDEX on the server. Returns one entry per name with
@@ -266,7 +263,11 @@ fn tcp_close(socket: SockHandle) -> Result(Nil, String)
 /// Send a request frame, read the response. Caller's req_id correlation
 /// is implicit (we send one and immediately read one - no pipelining
 /// in this simple client).
-fn call(socket: Socket, op: Int, payload: BitArray) -> Result(BitArray, SkegError) {
+fn call(
+  socket: Socket,
+  op: Int,
+  payload: BitArray,
+) -> Result(BitArray, SkegError) {
   let payload_len = bit_array.byte_size(payload)
   let header = encode_header(op, 1, payload_len)
   let frame = bit_array.append(header, payload)
@@ -299,10 +300,12 @@ fn encode_header(op: Int, req_id: Int, payload_len: Int) -> BitArray {
     magic:size(16)-little,
     version:size(8),
     op:size(8),
-    0:size(32)-little, // flags
+    0:size(32)-little,
+    // flags
     req_id:size(64)-little,
     payload_len:size(32)-little,
-    0:size(32)-little, // reserved
+    0:size(32)-little,
+    // reserved
   >>
 }
 
@@ -316,7 +319,9 @@ fn decode_header(buf: BitArray) -> Result(#(Int, Int), SkegError) {
       _req_id:size(64)-little,
       payload_len:size(32)-little,
       _reserved:size(32)-little,
-    >> if m == magic && v == version -> Ok(#(op, payload_len))
+    >>
+      if m == magic && v == version
+    -> Ok(#(op, payload_len))
     _ -> Error(ProtocolError("bad header"))
   }
 }
@@ -415,7 +420,8 @@ fn encode_vsearch_payload(
     encode_name(name),
     <<k:size(32)-little>>,
     encode_f32_vec(query),
-    <<0:size(32)-little>>, // l_search = 0 (use index default)
+    <<0:size(32)-little>>,
+    // l_search = 0 (use index default)
   ])
 }
 
@@ -490,11 +496,13 @@ fn decode_vget_response(body: BitArray) -> Result(List(Float), SkegError) {
   decode_f32_list(raw, [])
 }
 
-fn decode_f32_list(buf: BitArray, acc: List(Float)) -> Result(List(Float), SkegError) {
+fn decode_f32_list(
+  buf: BitArray,
+  acc: List(Float),
+) -> Result(List(Float), SkegError) {
   case buf {
     <<>> -> Ok(list.reverse(acc))
-    <<x:size(32)-little-float, rest:bytes>> ->
-      decode_f32_list(rest, [x, ..acc])
+    <<x:size(32)-little-float, rest:bytes>> -> decode_f32_list(rest, [x, ..acc])
     _ -> Error(ProtocolError("vector body not aligned to f32"))
   }
 }
@@ -538,10 +546,7 @@ fn read_vindex_rows(
     0 -> Ok(list.reverse(acc))
     _ ->
       case buf {
-        <<
-          nlen:size(16)-little,
-          rest1:bytes,
-        >> ->
+        <<nlen:size(16)-little, rest1:bytes>> ->
           case bit_array.slice(rest1, 0, nlen) {
             Ok(name_bytes) ->
               case bit_array.to_string(name_bytes) {

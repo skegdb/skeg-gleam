@@ -55,7 +55,10 @@ pub fn ping(socket: Socket) -> Result(Reply, SkegError) {
   command(socket, [bit_array.from_string("PING")])
 }
 
-pub fn get(socket: Socket, key: BitArray) -> Result(Option(BitArray), SkegError) {
+pub fn get(
+  socket: Socket,
+  key: BitArray,
+) -> Result(Option(BitArray), SkegError) {
   case command(socket, [bit_array.from_string("GET"), key]) {
     Ok(ReplyBulk(value)) -> Ok(Some(value))
     Ok(ReplyNull) -> Ok(None)
@@ -64,7 +67,11 @@ pub fn get(socket: Socket, key: BitArray) -> Result(Option(BitArray), SkegError)
   }
 }
 
-pub fn set(socket: Socket, key: BitArray, value: BitArray) -> Result(Nil, SkegError) {
+pub fn set(
+  socket: Socket,
+  key: BitArray,
+  value: BitArray,
+) -> Result(Nil, SkegError) {
   case command(socket, [bit_array.from_string("SET"), key, value]) {
     Ok(_) -> Ok(Nil)
     Error(e) -> Error(e)
@@ -105,10 +112,7 @@ pub fn skeg_whoami(socket: Socket) -> Result(String, SkegError) {
 
 // ── wire ─────────────────────────────────────────────────────────────
 
-fn command(
-  socket: Socket,
-  parts: List(BitArray),
-) -> Result(Reply, SkegError) {
+fn command(socket: Socket, parts: List(BitArray)) -> Result(Reply, SkegError) {
   let msg = encode_array(parts)
   use _ <- result.try(
     tcp_send(socket.handle, msg)
@@ -123,8 +127,7 @@ fn encode_array(parts: List(BitArray)) -> BitArray {
   let bodies =
     list.fold(parts, head, fn(acc, p) {
       let len = bit_array.byte_size(p)
-      let prefix =
-        bit_array.from_string("$" <> int.to_string(len) <> "\r\n")
+      let prefix = bit_array.from_string("$" <> int.to_string(len) <> "\r\n")
       let tail = bit_array.from_string("\r\n")
       bit_array.concat([acc, prefix, p, tail])
     })

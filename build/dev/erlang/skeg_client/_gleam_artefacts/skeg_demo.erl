@@ -22,7 +22,7 @@
     " stdout. Exits non-zero on the first failure.\n"
 ).
 
--file("src/skeg_demo.gleam", 117).
+-file("src/skeg_demo.gleam", 124).
 -spec error_to_string(skeg_client@binary:skeg_error()) -> binary().
 error_to_string(E) ->
     case E of
@@ -41,7 +41,7 @@ error_to_string(E) ->
                 Msg/binary>>
     end.
 
--file("src/skeg_demo.gleam", 112).
+-file("src/skeg_demo.gleam", 119).
 -spec die(binary()) -> any().
 die(Msg) ->
     gleam_stdlib:println(<<"[skeg-demo] FAIL: "/utf8, Msg/binary>>),

@@ -55,7 +55,7 @@ close(Socket) ->
             {error, {io_error, Reason}}
     end.
 
--file("src/skeg_client/resp3.gleam", 177).
+-file("src/skeg_client/resp3.gleam", 180).
 -spec read_until_crlf_loop(bitstring(), integer()) -> {ok,
         {bitstring(), bitstring()}} |
     {error, skeg_client@binary:skeg_error()}.
@@ -82,13 +82,13 @@ read_until_crlf_loop(Buf, Pos) ->
             {error, {protocol_error, <<"no CRLF in RESP line"/utf8>>}}
     end.
 
--file("src/skeg_client/resp3.gleam", 173).
+-file("src/skeg_client/resp3.gleam", 176).
 -spec read_until_crlf(bitstring()) -> {ok, {bitstring(), bitstring()}} |
     {error, skeg_client@binary:skeg_error()}.
 read_until_crlf(Buf) ->
     read_until_crlf_loop(Buf, 0).
 
--file("src/skeg_client/resp3.gleam", 242).
+-file("src/skeg_client/resp3.gleam", 245).
 -spec read_array(bitstring()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 read_array(Buf) ->
@@ -106,7 +106,7 @@ read_array(Buf) ->
         end
     ).
 
--file("src/skeg_client/resp3.gleam", 224).
+-file("src/skeg_client/resp3.gleam", 227).
 -spec read_bulk(bitstring()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 read_bulk(Buf) ->
@@ -146,7 +146,7 @@ read_bulk(Buf) ->
         end
     ).
 
--file("src/skeg_client/resp3.gleam", 216).
+-file("src/skeg_client/resp3.gleam", 219).
 -spec read_error(bitstring()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 read_error(Buf) ->
@@ -164,7 +164,7 @@ read_error(Buf) ->
         end
     ).
 
--file("src/skeg_client/resp3.gleam", 204).
+-file("src/skeg_client/resp3.gleam", 207).
 -spec read_integer(bitstring()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 read_integer(Buf) ->
@@ -190,7 +190,7 @@ read_integer(Buf) ->
         end
     ).
 
--file("src/skeg_client/resp3.gleam", 196).
+-file("src/skeg_client/resp3.gleam", 199).
 -spec read_simple(bitstring()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 read_simple(Buf) ->
@@ -209,7 +209,7 @@ read_simple(Buf) ->
         end
     ).
 
--file("src/skeg_client/resp3.gleam", 149).
+-file("src/skeg_client/resp3.gleam", 152).
 -spec parse_reply(bitstring()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 parse_reply(Buf) ->
@@ -245,7 +245,7 @@ parse_reply(Buf) ->
             {error, {protocol_error, <<"empty RESP frame"/utf8>>}}
     end.
 
--file("src/skeg_client/resp3.gleam", 134).
+-file("src/skeg_client/resp3.gleam", 137).
 -spec read_reply(socket()) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 read_reply(Socket) ->
@@ -263,7 +263,7 @@ read_reply(Socket) ->
         end
     ).
 
--file("src/skeg_client/resp3.gleam", 120).
+-file("src/skeg_client/resp3.gleam", 124).
 -spec encode_array(list(bitstring())) -> bitstring().
 encode_array(Parts) ->
     N = erlang:length(Parts),
@@ -286,7 +286,7 @@ encode_array(Parts) ->
     ),
     Bodies.
 
--file("src/skeg_client/resp3.gleam", 108).
+-file("src/skeg_client/resp3.gleam", 115).
 -spec command(socket(), list(bitstring())) -> {ok, reply()} |
     {error, skeg_client@binary:skeg_error()}.
 command(Socket, Parts) ->
@@ -335,7 +335,7 @@ get(Socket, Key) ->
             {error, E}
     end.
 
--file("src/skeg_client/resp3.gleam", 67).
+-file("src/skeg_client/resp3.gleam", 70).
 -spec set(socket(), bitstring(), bitstring()) -> {ok, nil} |
     {error, skeg_client@binary:skeg_error()}.
 set(Socket, Key, Value) ->
@@ -347,7 +347,7 @@ set(Socket, Key, Value) ->
             {error, E}
     end.
 
--file("src/skeg_client/resp3.gleam", 74).
+-file("src/skeg_client/resp3.gleam", 81).
 -spec delete(socket(), bitstring()) -> {ok, integer()} |
     {error, skeg_client@binary:skeg_error()}.
 delete(Socket, Key) ->
@@ -362,7 +362,7 @@ delete(Socket, Key) ->
             {error, E}
     end.
 
--file("src/skeg_client/resp3.gleam", 82).
+-file("src/skeg_client/resp3.gleam", 89).
 -spec skeg_stats(socket()) -> {ok, binary()} |
     {error, skeg_client@binary:skeg_error()}.
 skeg_stats(Socket) ->
@@ -385,7 +385,7 @@ skeg_stats(Socket) ->
             {error, E}
     end.
 
--file("src/skeg_client/resp3.gleam", 94).
+-file("src/skeg_client/resp3.gleam", 101).
 -spec skeg_whoami(socket()) -> {ok, binary()} |
     {error, skeg_client@binary:skeg_error()}.
 skeg_whoami(Socket) ->

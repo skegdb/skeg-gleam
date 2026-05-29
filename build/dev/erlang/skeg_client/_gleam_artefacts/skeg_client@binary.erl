@@ -71,7 +71,7 @@ close(Socket) ->
             {error, {io_error, Reason}}
     end.
 
--file("src/skeg_client/binary.gleam", 605).
+-file("src/skeg_client/binary.gleam", 610).
 -spec decode_err(bitstring()) -> skeg_error().
 decode_err(Body) ->
     case Body of
@@ -94,7 +94,7 @@ decode_err(Body) ->
             {server_error, 0, <<""/utf8>>}
     end.
 
--file("src/skeg_client/binary.gleam", 309).
+-file("src/skeg_client/binary.gleam", 312).
 -spec decode_header(bitstring()) -> {ok, {integer(), integer()}} |
     {error, skeg_error()}.
 decode_header(Buf) ->
@@ -112,7 +112,7 @@ decode_header(Buf) ->
             {error, {protocol_error, <<"bad header"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 297).
+-file("src/skeg_client/binary.gleam", 298).
 -spec encode_header(integer(), integer(), integer()) -> bitstring().
 encode_header(Op, Req_id, Payload_len) ->
     <<16#564B:16/little,
@@ -123,7 +123,7 @@ encode_header(Op, Req_id, Payload_len) ->
         Payload_len:32/little,
         0:32/little>>.
 
--file("src/skeg_client/binary.gleam", 269).
+-file("src/skeg_client/binary.gleam", 266).
 ?DOC(
     " Send a request frame, read the response. Caller's req_id correlation\n"
     " is implicit (we send one and immediately read one - no pipelining\n"
@@ -197,7 +197,7 @@ call(Socket, Op, Payload) ->
 ping(Socket) ->
     gleam@result:'try'(call(Socket, 16#80, <<>>), fun(_) -> {ok, nil} end).
 
--file("src/skeg_client/binary.gleam", 331).
+-file("src/skeg_client/binary.gleam", 336).
 -spec encode_set_payload(bitstring(), bitstring()) -> bitstring().
 encode_set_payload(Key, Value) ->
     Key_len = erlang:byte_size(Key),
@@ -212,7 +212,7 @@ set(Socket, Key, Value) ->
     Payload = encode_set_payload(Key, Value),
     gleam@result:'try'(call(Socket, 16#02, Payload), fun(_) -> {ok, nil} end).
 
--file("src/skeg_client/binary.gleam", 424).
+-file("src/skeg_client/binary.gleam", 430).
 -spec decode_value_response(bitstring()) -> {ok, bitstring()} |
     {error, skeg_error()}.
 decode_value_response(Body) ->
@@ -231,7 +231,7 @@ decode_value_response(Body) ->
             {error, {protocol_error, <<"value response too short"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 326).
+-file("src/skeg_client/binary.gleam", 331).
 -spec encode_key_payload(bitstring()) -> bitstring().
 encode_key_payload(Key) ->
     Key_len = erlang:byte_size(Key),
@@ -254,7 +254,7 @@ get(Socket, Key) ->
             {error, Other}
     end.
 
--file("src/skeg_client/binary.gleam", 435).
+-file("src/skeg_client/binary.gleam", 441).
 -spec decode_bool_response(bitstring()) -> boolean().
 decode_bool_response(Body) ->
     case Body of
@@ -265,7 +265,7 @@ decode_bool_response(Body) ->
             false
     end.
 
--file("src/skeg_client/binary.gleam", 115).
+-file("src/skeg_client/binary.gleam", 118).
 -spec delete(socket(), bitstring()) -> {ok, boolean()} | {error, skeg_error()}.
 delete(Socket, Key) ->
     Payload = encode_key_payload(Key),
@@ -280,7 +280,7 @@ delete(Socket, Key) ->
             {error, Other}
     end.
 
--file("src/skeg_client/binary.gleam", 481).
+-file("src/skeg_client/binary.gleam", 487).
 -spec drop_bytes(bitstring(), integer()) -> bitstring().
 drop_bytes(Buf, N) ->
     case gleam_stdlib:bit_array_slice(Buf, N, erlang:byte_size(Buf) - N) of
@@ -291,7 +291,7 @@ drop_bytes(Buf, N) ->
             <<>>
     end.
 
--file("src/skeg_client/binary.gleam", 451).
+-file("src/skeg_client/binary.gleam", 457).
 -spec read_mget_items(
     bitstring(),
     integer(),
@@ -344,7 +344,7 @@ read_mget_items(Buf, Remaining, Acc) ->
             end
     end.
 
--file("src/skeg_client/binary.gleam", 442).
+-file("src/skeg_client/binary.gleam", 448).
 -spec decode_mget_response(bitstring()) -> {ok,
         list(gleam@option:option(bitstring()))} |
     {error, skeg_error()}.
@@ -357,7 +357,7 @@ decode_mget_response(Body) ->
             {error, {protocol_error, <<"mget response too short"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 338).
+-file("src/skeg_client/binary.gleam", 343).
 -spec encode_mget_payload(list(bitstring())) -> bitstring().
 encode_mget_payload(Keys) ->
     N = erlang:length(Keys),
@@ -370,7 +370,7 @@ encode_mget_payload(Keys) ->
     ),
     gleam_stdlib:bit_array_concat([<<N:32/little>> | Parts]).
 
--file("src/skeg_client/binary.gleam", 124).
+-file("src/skeg_client/binary.gleam", 127).
 -spec mget(socket(), list(bitstring())) -> {ok,
         list(gleam@option:option(bitstring()))} |
     {error, skeg_error()}.
@@ -381,7 +381,7 @@ mget(Socket, Keys) ->
         fun(Body) -> decode_mget_response(Body) end
     ).
 
--file("src/skeg_client/binary.gleam", 371).
+-file("src/skeg_client/binary.gleam", 376).
 -spec backend_to_byte(backend()) -> integer().
 backend_to_byte(B) ->
     case B of
@@ -392,7 +392,7 @@ backend_to_byte(B) ->
             1
     end.
 
--file("src/skeg_client/binary.gleam", 363).
+-file("src/skeg_client/binary.gleam", 368).
 -spec kind_to_byte(kind()) -> integer().
 kind_to_byte(K) ->
     case K of
@@ -406,14 +406,14 @@ kind_to_byte(K) ->
             2
     end.
 
--file("src/skeg_client/binary.gleam", 348).
+-file("src/skeg_client/binary.gleam", 353).
 -spec encode_name(binary()) -> bitstring().
 encode_name(Name) ->
     Bytes = gleam_stdlib:identity(Name),
     N = erlang:byte_size(Bytes),
     gleam@bit_array:append(<<N:16/little>>, Bytes).
 
--file("src/skeg_client/binary.gleam", 378).
+-file("src/skeg_client/binary.gleam", 383).
 -spec encode_vindex_create_payload(binary(), integer(), kind(), backend()) -> bitstring().
 encode_vindex_create_payload(Name, Dim, Kind, Backend) ->
     Name_part = encode_name(Name),
@@ -422,7 +422,7 @@ encode_vindex_create_payload(Name, Dim, Kind, Backend) ->
         ((backend_to_byte(Backend))):8>>,
     gleam@bit_array:append(Name_part, Tail).
 
--file("src/skeg_client/binary.gleam", 150).
+-file("src/skeg_client/binary.gleam", 153).
 -spec vindex_create(socket(), binary(), integer(), kind(), backend()) -> {ok,
         nil} |
     {error, skeg_error()}.
@@ -430,13 +430,13 @@ vindex_create(Socket, Name, Dim, Kind, Backend) ->
     Payload = encode_vindex_create_payload(Name, Dim, Kind, Backend),
     gleam@result:'try'(call(Socket, 16#10, Payload), fun(_) -> {ok, nil} end).
 
--file("src/skeg_client/binary.gleam", 162).
+-file("src/skeg_client/binary.gleam", 165).
 -spec vindex_drop(socket(), binary()) -> {ok, nil} | {error, skeg_error()}.
 vindex_drop(Socket, Name) ->
     Payload = encode_name(Name),
     gleam@result:'try'(call(Socket, 16#11, Payload), fun(_) -> {ok, nil} end).
 
--file("src/skeg_client/binary.gleam", 532).
+-file("src/skeg_client/binary.gleam", 540).
 -spec read_vindex_rows(bitstring(), integer(), list(vindex_info())) -> {ok,
         list(vindex_info())} |
     {error, skeg_error()}.
@@ -495,7 +495,7 @@ read_vindex_rows(Buf, Remaining, Acc) ->
             end
     end.
 
--file("src/skeg_client/binary.gleam", 525).
+-file("src/skeg_client/binary.gleam", 533).
 -spec decode_vindex_list(bitstring()) -> {ok, list(vindex_info())} |
     {error, skeg_error()}.
 decode_vindex_list(Body) ->
@@ -507,7 +507,7 @@ decode_vindex_list(Body) ->
             {error, {protocol_error, <<"vindex_list response too short"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 181).
+-file("src/skeg_client/binary.gleam", 178).
 ?DOC(
     " List every VINDEX on the server. Returns one entry per name with\n"
     " `dim`, `kind` (0=f32 / 1=int8 / 2=binary), `backend` (0=flat /\n"
@@ -520,7 +520,7 @@ vindex_list(Socket) ->
         fun(Body) -> decode_vindex_list(Body) end
     ).
 
--file("src/skeg_client/binary.gleam", 580).
+-file("src/skeg_client/binary.gleam", 585).
 -spec read_shard_rows(bitstring(), integer(), list(shard_stats())) -> {ok,
         list(shard_stats())} |
     {error, skeg_error()}.
@@ -545,7 +545,7 @@ read_shard_rows(Buf, Remaining, Acc) ->
             end
     end.
 
--file("src/skeg_client/binary.gleam", 573).
+-file("src/skeg_client/binary.gleam", 578).
 -spec decode_shards(bitstring()) -> {ok, list(shard_stats())} |
     {error, skeg_error()}.
 decode_shards(Body) ->
@@ -557,7 +557,7 @@ decode_shards(Body) ->
             {error, {protocol_error, <<"shards response too short"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 199).
+-file("src/skeg_client/binary.gleam", 196).
 ?DOC(
     " Per-shard stats breakdown. The aggregate is the sum across these\n"
     " rows; observability tooling (skeg-top, dashboards) renders one row\n"
@@ -570,7 +570,7 @@ shards(Socket) ->
         fun(Body) -> decode_shards(Body) end
     ).
 
--file("src/skeg_client/binary.gleam", 354).
+-file("src/skeg_client/binary.gleam", 359).
 -spec encode_f32_vec(list(float())) -> bitstring().
 encode_f32_vec(V) ->
     Dim = erlang:length(V),
@@ -581,21 +581,21 @@ encode_f32_vec(V) ->
     ),
     gleam@bit_array:append(<<Dim:32/little>>, Floats).
 
--file("src/skeg_client/binary.gleam", 393).
+-file("src/skeg_client/binary.gleam", 398).
 -spec encode_vset_payload(binary(), integer(), list(float())) -> bitstring().
 encode_vset_payload(Name, Vec_id, Vector) ->
     gleam_stdlib:bit_array_concat(
         [encode_name(Name), <<Vec_id:64/little>>, encode_f32_vec(Vector)]
     ).
 
--file("src/skeg_client/binary.gleam", 204).
+-file("src/skeg_client/binary.gleam", 201).
 -spec vset(socket(), binary(), integer(), list(float())) -> {ok, nil} |
     {error, skeg_error()}.
 vset(Socket, Name, Vec_id, Vector) ->
     Payload = encode_vset_payload(Name, Vec_id, Vector),
     gleam@result:'try'(call(Socket, 16#12, Payload), fun(_) -> {ok, nil} end).
 
--file("src/skeg_client/binary.gleam", 493).
+-file("src/skeg_client/binary.gleam", 499).
 -spec decode_f32_list(bitstring(), list(float())) -> {ok, list(float())} |
     {error, skeg_error()}.
 decode_f32_list(Buf, Acc) ->
@@ -610,7 +610,7 @@ decode_f32_list(Buf, Acc) ->
             {error, {protocol_error, <<"vector body not aligned to f32"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 488).
+-file("src/skeg_client/binary.gleam", 494).
 -spec decode_vget_response(bitstring()) -> {ok, list(float())} |
     {error, skeg_error()}.
 decode_vget_response(Body) ->
@@ -619,12 +619,12 @@ decode_vget_response(Body) ->
         fun(Raw) -> decode_f32_list(Raw, []) end
     ).
 
--file("src/skeg_client/binary.gleam", 405).
+-file("src/skeg_client/binary.gleam", 410).
 -spec encode_vget_payload(binary(), integer()) -> bitstring().
 encode_vget_payload(Name, Vec_id) ->
     gleam@bit_array:append(encode_name(Name), <<Vec_id:64/little>>).
 
--file("src/skeg_client/binary.gleam", 215).
+-file("src/skeg_client/binary.gleam", 212).
 -spec vget(socket(), binary(), integer()) -> {ok,
         gleam@option:option(list(float()))} |
     {error, skeg_error()}.
@@ -642,7 +642,7 @@ vget(Socket, Name, Vec_id) ->
             {error, Other}
     end.
 
--file("src/skeg_client/binary.gleam", 228).
+-file("src/skeg_client/binary.gleam", 225).
 -spec vdel(socket(), binary(), integer()) -> {ok, boolean()} |
     {error, skeg_error()}.
 vdel(Socket, Name, Vec_id) ->
@@ -658,7 +658,7 @@ vdel(Socket, Name, Vec_id) ->
             {error, Other}
     end.
 
--file("src/skeg_client/binary.gleam", 509).
+-file("src/skeg_client/binary.gleam", 517).
 -spec read_hits(bitstring(), integer(), list(hit())) -> {ok, list(hit())} |
     {error, skeg_error()}.
 read_hits(Buf, Remaining, Acc) ->
@@ -676,7 +676,7 @@ read_hits(Buf, Remaining, Acc) ->
             end
     end.
 
--file("src/skeg_client/binary.gleam", 502).
+-file("src/skeg_client/binary.gleam", 510).
 -spec decode_vsearch_response(bitstring()) -> {ok, list(hit())} |
     {error, skeg_error()}.
 decode_vsearch_response(Body) ->
@@ -688,7 +688,7 @@ decode_vsearch_response(Body) ->
             {error, {protocol_error, <<"vsearch response too short"/utf8>>}}
     end.
 
--file("src/skeg_client/binary.gleam", 409).
+-file("src/skeg_client/binary.gleam", 414).
 -spec encode_vsearch_payload(binary(), list(float()), integer()) -> bitstring().
 encode_vsearch_payload(Name, Query, K) ->
     gleam_stdlib:bit_array_concat(
@@ -698,7 +698,7 @@ encode_vsearch_payload(Name, Query, K) ->
             <<0:32/little>>]
     ).
 
--file("src/skeg_client/binary.gleam", 241).
+-file("src/skeg_client/binary.gleam", 238).
 -spec vsearch(socket(), binary(), list(float()), integer()) -> {ok, list(hit())} |
     {error, skeg_error()}.
 vsearch(Socket, Name, Query, K) ->

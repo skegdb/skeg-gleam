@@ -230,7 +230,7 @@ set_overwrites_existing_value_test() ->
                                 line => 110,
                                 value => _assert_fail,
                                 start => 2966,
-                                'end' => 3048,
+                                'end' => 3042,
                                 pattern_start => 2977,
                                 pattern_end => 2984})
             end,
@@ -246,12 +246,12 @@ set_overwrites_existing_value_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"set_overwrites_existing_value_test"/utf8>>,
-                                line => 112,
+                                line => 111,
                                 value => _assert_fail@1,
-                                start => 3053,
-                                'end' => 3136,
-                                pattern_start => 3064,
-                                pattern_end => 3071})
+                                start => 3047,
+                                'end' => 3130,
+                                pattern_start => 3058,
+                                pattern_end => 3065})
             end,
             Got@1 = case skeg_client@binary:get(Socket, Key) of
                 {ok, {some, Got}} -> Got;
@@ -261,12 +261,12 @@ set_overwrites_existing_value_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"set_overwrites_existing_value_test"/utf8>>,
-                                line => 114,
+                                line => 113,
                                 value => _assert_fail@2,
-                                start => 3141,
-                                'end' => 3191,
-                                pattern_start => 3152,
-                                pattern_end => 3165})
+                                start => 3135,
+                                'end' => 3185,
+                                pattern_start => 3146,
+                                pattern_end => 3159})
             end,
             gleeunit@should:equal(
                 Got@1,
@@ -275,7 +275,7 @@ set_overwrites_existing_value_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 119).
+-file("test/skeg_client_test.gleam", 118).
 -spec get_missing_returns_none_test() -> nil.
 get_missing_returns_none_test() ->
     with_socket(
@@ -291,18 +291,18 @@ get_missing_returns_none_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"get_missing_returns_none_test"/utf8>>,
-                                line => 122,
+                                line => 121,
                                 value => _assert_fail,
-                                start => 3402,
-                                'end' => 3447,
-                                pattern_start => 3413,
-                                pattern_end => 3421})
+                                start => 3396,
+                                'end' => 3441,
+                                pattern_start => 3407,
+                                pattern_end => 3415})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 127).
+-file("test/skeg_client_test.gleam", 126).
 -spec empty_value_roundtrip_test() -> nil.
 empty_value_roundtrip_test() ->
     with_socket(
@@ -316,12 +316,12 @@ empty_value_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"empty_value_roundtrip_test"/utf8>>,
-                                line => 130,
+                                line => 129,
                                 value => _assert_fail,
-                                start => 3588,
-                                'end' => 3638,
-                                pattern_start => 3599,
-                                pattern_end => 3606})
+                                start => 3582,
+                                'end' => 3632,
+                                pattern_start => 3593,
+                                pattern_end => 3600})
             end,
             Got@1 = case skeg_client@binary:get(Socket, Key) of
                 {ok, {some, Got}} -> Got;
@@ -331,18 +331,18 @@ empty_value_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"empty_value_roundtrip_test"/utf8>>,
-                                line => 131,
+                                line => 130,
                                 value => _assert_fail@1,
-                                start => 3643,
-                                'end' => 3693,
-                                pattern_start => 3654,
-                                pattern_end => 3667})
+                                start => 3637,
+                                'end' => 3687,
+                                pattern_start => 3648,
+                                pattern_end => 3661})
             end,
             gleeunit@should:equal(Got@1, <<>>)
         end
     ).
 
--file("test/skeg_client_test.gleam", 136).
+-file("test/skeg_client_test.gleam", 135).
 -spec binary_value_with_nulls_test() -> nil.
 binary_value_with_nulls_test() ->
     with_socket(
@@ -357,12 +357,12 @@ binary_value_with_nulls_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"binary_value_with_nulls_test"/utf8>>,
-                                line => 140,
+                                line => 139,
                                 value => _assert_fail,
-                                start => 3899,
-                                'end' => 3950,
-                                pattern_start => 3910,
-                                pattern_end => 3917})
+                                start => 3893,
+                                'end' => 3944,
+                                pattern_start => 3904,
+                                pattern_end => 3911})
             end,
             Got@1 = case skeg_client@binary:get(Socket, Key) of
                 {ok, {some, Got}} -> Got;
@@ -372,18 +372,18 @@ binary_value_with_nulls_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"binary_value_with_nulls_test"/utf8>>,
-                                line => 141,
+                                line => 140,
                                 value => _assert_fail@1,
-                                start => 3955,
-                                'end' => 4005,
-                                pattern_start => 3966,
-                                pattern_end => 3979})
+                                start => 3949,
+                                'end' => 3999,
+                                pattern_start => 3960,
+                                pattern_end => 3973})
             end,
             gleeunit@should:equal(Got@1, Value)
         end
     ).
 
--file("test/skeg_client_test.gleam", 146).
+-file("test/skeg_client_test.gleam", 145).
 -spec large_value_4kib_roundtrip_test() -> nil.
 large_value_4kib_roundtrip_test() ->
     with_socket(
@@ -411,12 +411,12 @@ large_value_4kib_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"large_value_4kib_roundtrip_test"/utf8>>,
-                                line => 158,
+                                line => 157,
                                 value => _assert_fail,
-                                start => 4421,
-                                'end' => 4472,
-                                pattern_start => 4432,
-                                pattern_end => 4439})
+                                start => 4415,
+                                'end' => 4466,
+                                pattern_start => 4426,
+                                pattern_end => 4433})
             end,
             Got@1 = case skeg_client@binary:get(Socket, Key) of
                 {ok, {some, Got}} -> Got;
@@ -426,18 +426,18 @@ large_value_4kib_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"large_value_4kib_roundtrip_test"/utf8>>,
-                                line => 159,
+                                line => 158,
                                 value => _assert_fail@1,
-                                start => 4477,
-                                'end' => 4527,
-                                pattern_start => 4488,
-                                pattern_end => 4501})
+                                start => 4471,
+                                'end' => 4521,
+                                pattern_start => 4482,
+                                pattern_end => 4495})
             end,
             gleeunit@should:equal(Got@1, Value)
         end
     ).
 
--file("test/skeg_client_test.gleam", 166).
+-file("test/skeg_client_test.gleam", 165).
 -spec delete_existing_returns_true_test() -> nil.
 delete_existing_returns_true_test() ->
     with_socket(
@@ -455,12 +455,12 @@ delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_existing_returns_true_test"/utf8>>,
-                                line => 169,
+                                line => 168,
                                 value => _assert_fail,
-                                start => 4892,
-                                'end' => 4964,
-                                pattern_start => 4903,
-                                pattern_end => 4910})
+                                start => 4886,
+                                'end' => 4958,
+                                pattern_start => 4897,
+                                pattern_end => 4904})
             end,
             case skeg_client@binary:delete(Socket, Key) of
                 {ok, true} -> nil;
@@ -470,12 +470,12 @@ delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_existing_returns_true_test"/utf8>>,
-                                line => 170,
+                                line => 169,
                                 value => _assert_fail@1,
-                                start => 4969,
-                                'end' => 5017,
-                                pattern_start => 4980,
-                                pattern_end => 4988})
+                                start => 4963,
+                                'end' => 5011,
+                                pattern_start => 4974,
+                                pattern_end => 4982})
             end,
             case skeg_client@binary:get(Socket, Key) of
                 {ok, none} -> nil;
@@ -485,18 +485,18 @@ delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_existing_returns_true_test"/utf8>>,
-                                line => 171,
+                                line => 170,
                                 value => _assert_fail@2,
-                                start => 5022,
-                                'end' => 5067,
-                                pattern_start => 5033,
-                                pattern_end => 5041})
+                                start => 5016,
+                                'end' => 5061,
+                                pattern_start => 5027,
+                                pattern_end => 5035})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 176).
+-file("test/skeg_client_test.gleam", 175).
 -spec delete_missing_returns_false_test() -> nil.
 delete_missing_returns_false_test() ->
     with_socket(
@@ -510,18 +510,18 @@ delete_missing_returns_false_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_missing_returns_false_test"/utf8>>,
-                                line => 179,
+                                line => 178,
                                 value => _assert_fail,
-                                start => 5223,
-                                'end' => 5272,
-                                pattern_start => 5234,
-                                pattern_end => 5243})
+                                start => 5217,
+                                'end' => 5266,
+                                pattern_start => 5228,
+                                pattern_end => 5237})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 184).
+-file("test/skeg_client_test.gleam", 183).
 -spec delete_idempotent_after_first_call_test() -> nil.
 delete_idempotent_after_first_call_test() ->
     with_socket(
@@ -539,12 +539,12 @@ delete_idempotent_after_first_call_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_idempotent_after_first_call_test"/utf8>>,
-                                line => 187,
+                                line => 186,
                                 value => _assert_fail,
-                                start => 5426,
-                                'end' => 5498,
-                                pattern_start => 5437,
-                                pattern_end => 5444})
+                                start => 5420,
+                                'end' => 5492,
+                                pattern_start => 5431,
+                                pattern_end => 5438})
             end,
             case skeg_client@binary:delete(Socket, Key) of
                 {ok, true} -> nil;
@@ -554,12 +554,12 @@ delete_idempotent_after_first_call_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_idempotent_after_first_call_test"/utf8>>,
-                                line => 188,
+                                line => 187,
                                 value => _assert_fail@1,
-                                start => 5503,
-                                'end' => 5551,
-                                pattern_start => 5514,
-                                pattern_end => 5522})
+                                start => 5497,
+                                'end' => 5545,
+                                pattern_start => 5508,
+                                pattern_end => 5516})
             end,
             case skeg_client@binary:delete(Socket, Key) of
                 {ok, false} -> nil;
@@ -569,18 +569,18 @@ delete_idempotent_after_first_call_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"delete_idempotent_after_first_call_test"/utf8>>,
-                                line => 189,
+                                line => 188,
                                 value => _assert_fail@2,
-                                start => 5556,
-                                'end' => 5605,
-                                pattern_start => 5567,
-                                pattern_end => 5576})
+                                start => 5550,
+                                'end' => 5599,
+                                pattern_start => 5561,
+                                pattern_end => 5570})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 196).
+-file("test/skeg_client_test.gleam", 195).
 -spec mget_mixed_returns_order_preserved_test() -> nil.
 mget_mixed_returns_order_preserved_test() ->
     with_socket(
@@ -597,12 +597,12 @@ mget_mixed_returns_order_preserved_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"mget_mixed_returns_order_preserved_test"/utf8>>,
-                                line => 198,
+                                line => 197,
                                 value => _assert_fail,
-                                start => 5904,
-                                'end' => 6042,
-                                pattern_start => 5915,
-                                pattern_end => 5922})
+                                start => 5898,
+                                'end' => 6036,
+                                pattern_start => 5909,
+                                pattern_end => 5916})
             end,
             case skeg_client@binary:set(
                 Socket,
@@ -616,12 +616,12 @@ mget_mixed_returns_order_preserved_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"mget_mixed_returns_order_preserved_test"/utf8>>,
-                                line => 204,
+                                line => 203,
                                 value => _assert_fail@1,
-                                start => 6047,
-                                'end' => 6185,
-                                pattern_start => 6058,
-                                pattern_end => 6065})
+                                start => 6041,
+                                'end' => 6179,
+                                pattern_start => 6052,
+                                pattern_end => 6059})
             end,
             Items@1 = case skeg_client@binary:mget(
                 Socket,
@@ -636,12 +636,12 @@ mget_mixed_returns_order_preserved_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"mget_mixed_returns_order_preserved_test"/utf8>>,
-                                line => 210,
+                                line => 209,
                                 value => _assert_fail@2,
-                                start => 6190,
-                                'end' => 6374,
-                                pattern_start => 6201,
-                                pattern_end => 6210})
+                                start => 6184,
+                                'end' => 6368,
+                                pattern_start => 6195,
+                                pattern_end => 6204})
             end,
             case Items@1 of
                 [{some, _}, none, {some, _}] ->
@@ -653,7 +653,7 @@ mget_mixed_returns_order_preserved_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 223).
+-file("test/skeg_client_test.gleam", 222).
 -spec mget_all_missing_returns_all_none_test() -> nil.
 mget_all_missing_returns_all_none_test() ->
     with_socket(
@@ -670,12 +670,12 @@ mget_all_missing_returns_all_none_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"mget_all_missing_returns_all_none_test"/utf8>>,
-                                line => 225,
+                                line => 224,
                                 value => _assert_fail,
-                                start => 6550,
-                                'end' => 6697,
-                                pattern_start => 6561,
-                                pattern_end => 6570})
+                                start => 6544,
+                                'end' => 6691,
+                                pattern_start => 6555,
+                                pattern_end => 6564})
             end,
             case Items@1 of
                 [none, none] ->
@@ -687,7 +687,7 @@ mget_all_missing_returns_all_none_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 237).
+-file("test/skeg_client_test.gleam", 236).
 -spec mget_empty_list_returns_empty_test() -> nil.
 mget_empty_list_returns_empty_test() ->
     with_socket(
@@ -700,18 +700,18 @@ mget_empty_list_returns_empty_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"mget_empty_list_returns_empty_test"/utf8>>,
-                                line => 239,
+                                line => 238,
                                 value => _assert_fail,
-                                start => 6857,
-                                'end' => 6903,
-                                pattern_start => 6868,
-                                pattern_end => 6877})
+                                start => 6851,
+                                'end' => 6897,
+                                pattern_start => 6862,
+                                pattern_end => 6871})
             end,
             gleeunit@should:equal(erlang:length(Items@1), 0)
         end
     ).
 
--file("test/skeg_client_test.gleam", 246).
+-file("test/skeg_client_test.gleam", 245).
 -spec vector_create_drop_test() -> nil.
 vector_create_drop_test() ->
     with_socket(
@@ -730,12 +730,12 @@ vector_create_drop_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_create_drop_test"/utf8>>,
-                                line => 248,
+                                line => 247,
                                 value => _assert_fail,
-                                start => 7212,
-                                'end' => 7381,
-                                pattern_start => 7223,
-                                pattern_end => 7230})
+                                start => 7206,
+                                'end' => 7375,
+                                pattern_start => 7217,
+                                pattern_end => 7224})
             end,
             case skeg_client@binary:vindex_drop(
                 Socket,
@@ -748,18 +748,18 @@ vector_create_drop_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_create_drop_test"/utf8>>,
-                                line => 256,
+                                line => 255,
                                 value => _assert_fail@1,
-                                start => 7386,
-                                'end' => 7459,
-                                pattern_start => 7397,
-                                pattern_end => 7404})
+                                start => 7380,
+                                'end' => 7453,
+                                pattern_start => 7391,
+                                pattern_end => 7398})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 261).
+-file("test/skeg_client_test.gleam", 260).
 -spec vector_set_get_roundtrip_test() -> nil.
 vector_set_get_roundtrip_test() ->
     with_socket(
@@ -780,12 +780,12 @@ vector_set_get_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_set_get_roundtrip_test"/utf8>>,
-                                line => 265,
+                                line => 264,
                                 value => _assert_fail,
-                                start => 7617,
-                                'end' => 7717,
-                                pattern_start => 7628,
-                                pattern_end => 7635})
+                                start => 7611,
+                                'end' => 7711,
+                                pattern_start => 7622,
+                                pattern_end => 7629})
             end,
             case skeg_client@binary:vset(Socket, Name, 7, V) of
                 {ok, nil} -> nil;
@@ -795,12 +795,12 @@ vector_set_get_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_set_get_roundtrip_test"/utf8>>,
-                                line => 267,
+                                line => 266,
                                 value => _assert_fail@1,
-                                start => 7722,
-                                'end' => 7774,
-                                pattern_start => 7733,
-                                pattern_end => 7740})
+                                start => 7716,
+                                'end' => 7768,
+                                pattern_start => 7727,
+                                pattern_end => 7734})
             end,
             Got@1 = case skeg_client@binary:vget(Socket, Name, 7) of
                 {ok, {some, Got}} -> Got;
@@ -810,12 +810,12 @@ vector_set_get_roundtrip_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_set_get_roundtrip_test"/utf8>>,
-                                line => 268,
+                                line => 267,
                                 value => _assert_fail@2,
-                                start => 7779,
-                                'end' => 7834,
-                                pattern_start => 7790,
-                                pattern_end => 7803})
+                                start => 7773,
+                                'end' => 7828,
+                                pattern_start => 7784,
+                                pattern_end => 7797})
             end,
             gleeunit@should:equal(erlang:length(Got@1), 4),
             _ = skeg_client@binary:vindex_drop(Socket, Name),
@@ -823,7 +823,7 @@ vector_set_get_roundtrip_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 275).
+-file("test/skeg_client_test.gleam", 274).
 -spec vector_get_missing_returns_none_test() -> nil.
 vector_get_missing_returns_none_test() ->
     with_socket(
@@ -843,12 +843,12 @@ vector_get_missing_returns_none_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_get_missing_returns_none_test"/utf8>>,
-                                line => 278,
+                                line => 277,
                                 value => _assert_fail,
-                                start => 8051,
-                                'end' => 8151,
-                                pattern_start => 8062,
-                                pattern_end => 8069})
+                                start => 8045,
+                                'end' => 8145,
+                                pattern_start => 8056,
+                                pattern_end => 8063})
             end,
             case skeg_client@binary:vget(Socket, Name, 9999) of
                 {ok, none} -> nil;
@@ -858,19 +858,19 @@ vector_get_missing_returns_none_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_get_missing_returns_none_test"/utf8>>,
-                                line => 280,
+                                line => 279,
                                 value => _assert_fail@1,
-                                start => 8156,
-                                'end' => 8209,
-                                pattern_start => 8167,
-                                pattern_end => 8175})
+                                start => 8150,
+                                'end' => 8203,
+                                pattern_start => 8161,
+                                pattern_end => 8169})
             end,
             _ = skeg_client@binary:vindex_drop(Socket, Name),
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 286).
+-file("test/skeg_client_test.gleam", 285).
 -spec vector_delete_existing_returns_true_test() -> nil.
 vector_delete_existing_returns_true_test() ->
     with_socket(
@@ -890,12 +890,12 @@ vector_delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_delete_existing_returns_true_test"/utf8>>,
-                                line => 289,
+                                line => 288,
                                 value => _assert_fail,
-                                start => 8391,
-                                'end' => 8491,
-                                pattern_start => 8402,
-                                pattern_end => 8409})
+                                start => 8385,
+                                'end' => 8485,
+                                pattern_start => 8396,
+                                pattern_end => 8403})
             end,
             case skeg_client@binary:vset(Socket, Name, 1, [0.1, 0.2, 0.3, 0.4]) of
                 {ok, nil} -> nil;
@@ -905,12 +905,12 @@ vector_delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_delete_existing_returns_true_test"/utf8>>,
-                                line => 291,
+                                line => 290,
                                 value => _assert_fail@1,
-                                start => 8496,
-                                'end' => 8573,
-                                pattern_start => 8507,
-                                pattern_end => 8514})
+                                start => 8490,
+                                'end' => 8561,
+                                pattern_start => 8501,
+                                pattern_end => 8508})
             end,
             case skeg_client@binary:vdel(Socket, Name, 1) of
                 {ok, true} -> nil;
@@ -920,12 +920,12 @@ vector_delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_delete_existing_returns_true_test"/utf8>>,
-                                line => 293,
+                                line => 291,
                                 value => _assert_fail@2,
-                                start => 8578,
-                                'end' => 8628,
-                                pattern_start => 8589,
-                                pattern_end => 8597})
+                                start => 8566,
+                                'end' => 8616,
+                                pattern_start => 8577,
+                                pattern_end => 8585})
             end,
             case skeg_client@binary:vget(Socket, Name, 1) of
                 {ok, none} -> nil;
@@ -935,19 +935,19 @@ vector_delete_existing_returns_true_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_delete_existing_returns_true_test"/utf8>>,
-                                line => 294,
+                                line => 292,
                                 value => _assert_fail@3,
-                                start => 8633,
-                                'end' => 8683,
-                                pattern_start => 8644,
-                                pattern_end => 8652})
+                                start => 8621,
+                                'end' => 8671,
+                                pattern_start => 8632,
+                                pattern_end => 8640})
             end,
             _ = skeg_client@binary:vindex_drop(Socket, Name),
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 300).
+-file("test/skeg_client_test.gleam", 298).
 -spec vector_search_self_returns_top_hit_test() -> nil.
 vector_search_self_returns_top_hit_test() ->
     with_socket(
@@ -968,12 +968,12 @@ vector_search_self_returns_top_hit_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_search_self_returns_top_hit_test"/utf8>>,
-                                line => 304,
+                                line => 302,
                                 value => _assert_fail,
-                                start => 8900,
-                                'end' => 9000,
-                                pattern_start => 8911,
-                                pattern_end => 8918})
+                                start => 8888,
+                                'end' => 8988,
+                                pattern_start => 8899,
+                                pattern_end => 8906})
             end,
             case skeg_client@binary:vset(Socket, Name, 42, V) of
                 {ok, nil} -> nil;
@@ -983,12 +983,12 @@ vector_search_self_returns_top_hit_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_search_self_returns_top_hit_test"/utf8>>,
-                                line => 306,
+                                line => 304,
                                 value => _assert_fail@1,
-                                start => 9005,
-                                'end' => 9058,
-                                pattern_start => 9016,
-                                pattern_end => 9023})
+                                start => 8993,
+                                'end' => 9046,
+                                pattern_start => 9004,
+                                pattern_end => 9011})
             end,
             Hits@1 = case skeg_client@binary:vsearch(Socket, Name, V, 1) of
                 {ok, Hits} -> Hits;
@@ -998,12 +998,12 @@ vector_search_self_returns_top_hit_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_search_self_returns_top_hit_test"/utf8>>,
-                                line => 307,
+                                line => 305,
                                 value => _assert_fail@2,
-                                start => 9063,
-                                'end' => 9119,
-                                pattern_start => 9074,
-                                pattern_end => 9082})
+                                start => 9051,
+                                'end' => 9107,
+                                pattern_start => 9062,
+                                pattern_end => 9070})
             end,
             case Hits@1 of
                 [Hit] ->
@@ -1017,7 +1017,7 @@ vector_search_self_returns_top_hit_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 317).
+-file("test/skeg_client_test.gleam", 315).
 -spec vector_search_returns_k_in_descending_score_test() -> nil.
 vector_search_returns_k_in_descending_score_test() ->
     with_socket(
@@ -1037,12 +1037,12 @@ vector_search_returns_k_in_descending_score_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_search_returns_k_in_descending_score_test"/utf8>>,
-                                line => 320,
+                                line => 318,
                                 value => _assert_fail,
-                                start => 9401,
-                                'end' => 9501,
-                                pattern_start => 9412,
-                                pattern_end => 9419})
+                                start => 9389,
+                                'end' => 9489,
+                                pattern_start => 9400,
+                                pattern_end => 9407})
             end,
             _pipe = range(10),
             gleam@list:each(
@@ -1063,12 +1063,12 @@ vector_search_returns_k_in_descending_score_test() ->
                                         file => <<?FILEPATH/utf8>>,
                                         module => <<"skeg_client_test"/utf8>>,
                                         function => <<"vector_search_returns_k_in_descending_score_test"/utf8>>,
-                                        line => 326,
+                                        line => 324,
                                         value => _assert_fail@1,
-                                        start => 9599,
-                                        'end' => 9692,
-                                        pattern_start => 9610,
-                                        pattern_end => 9617})
+                                        start => 9587,
+                                        'end' => 9680,
+                                        pattern_start => 9598,
+                                        pattern_end => 9605})
                     end,
                     nil
                 end
@@ -1086,12 +1086,12 @@ vector_search_returns_k_in_descending_score_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_search_returns_k_in_descending_score_test"/utf8>>,
-                                line => 330,
+                                line => 328,
                                 value => _assert_fail@2,
-                                start => 9714,
-                                'end' => 9798,
-                                pattern_start => 9725,
-                                pattern_end => 9733})
+                                start => 9702,
+                                'end' => 9786,
+                                pattern_start => 9713,
+                                pattern_end => 9721})
             end,
             gleeunit@should:equal(erlang:length(Hits@1), 5),
             case Hits@1 of
@@ -1117,7 +1117,7 @@ vector_search_returns_k_in_descending_score_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 348).
+-file("test/skeg_client_test.gleam", 346).
 -spec vector_search_on_missing_index_surfaces_server_error_test() -> nil.
 vector_search_on_missing_index_surfaces_server_error_test() ->
     with_socket(
@@ -1145,18 +1145,18 @@ vector_search_on_missing_index_surfaces_server_error_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_search_on_missing_index_surfaces_server_error_test"/utf8>>,
-                                line => 356,
+                                line => 354,
                                 value => _assert_fail,
-                                start => 10594,
-                                'end' => 10634,
-                                pattern_start => 10605,
-                                pattern_end => 10612})
+                                start => 10582,
+                                'end' => 10622,
+                                pattern_start => 10593,
+                                pattern_end => 10600})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 370).
+-file("test/skeg_client_test.gleam", 368).
 ?DOC(" Drop only the VINDEXes this test suite owns (prefix-matched).\n").
 -spec cleanup_test_indexes(skeg_client@binary:socket()) -> nil.
 cleanup_test_indexes(Socket) ->
@@ -1168,12 +1168,12 @@ cleanup_test_indexes(Socket) ->
                         file => <<?FILEPATH/utf8>>,
                         module => <<"skeg_client_test"/utf8>>,
                         function => <<"cleanup_test_indexes"/utf8>>,
-                        line => 371,
+                        line => 369,
                         value => _assert_fail,
-                        start => 11211,
-                        'end' => 11263,
-                        pattern_start => 11222,
-                        pattern_end => 11234})
+                        start => 11199,
+                        'end' => 11251,
+                        pattern_start => 11210,
+                        pattern_end => 11222})
     end,
     gleam@list:each(
         Existing@1,
@@ -1195,7 +1195,7 @@ cleanup_test_indexes(Socket) ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 383).
+-file("test/skeg_client_test.gleam", 381).
 -spec vindex_list_only_test_owned_when_clean_test() -> nil.
 vindex_list_only_test_owned_when_clean_test() ->
     with_socket(
@@ -1209,12 +1209,12 @@ vindex_list_only_test_owned_when_clean_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vindex_list_only_test_owned_when_clean_test"/utf8>>,
-                                line => 386,
+                                line => 384,
                                 value => _assert_fail,
-                                start => 11584,
-                                'end' => 11632,
-                                pattern_start => 11595,
-                                pattern_end => 11603})
+                                start => 11572,
+                                'end' => 11620,
+                                pattern_start => 11583,
+                                pattern_end => 11591})
             end,
             Owned = gleam@list:filter(
                 Rows@1,
@@ -1229,7 +1229,7 @@ vindex_list_only_test_owned_when_clean_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 393).
+-file("test/skeg_client_test.gleam", 391).
 -spec vindex_list_reports_created_indexes_test() -> nil.
 vindex_list_reports_created_indexes_test() ->
     with_socket(
@@ -1249,12 +1249,12 @@ vindex_list_reports_created_indexes_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vindex_list_reports_created_indexes_test"/utf8>>,
-                                line => 396,
+                                line => 394,
                                 value => _assert_fail,
-                                start => 11888,
-                                'end' => 12057,
-                                pattern_start => 11899,
-                                pattern_end => 11906})
+                                start => 11876,
+                                'end' => 12045,
+                                pattern_start => 11887,
+                                pattern_end => 11894})
             end,
             case skeg_client@binary:vindex_create(
                 Socket,
@@ -1270,12 +1270,12 @@ vindex_list_reports_created_indexes_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vindex_list_reports_created_indexes_test"/utf8>>,
-                                line => 404,
+                                line => 402,
                                 value => _assert_fail@1,
-                                start => 12062,
-                                'end' => 12238,
-                                pattern_start => 12073,
-                                pattern_end => 12080})
+                                start => 12050,
+                                'end' => 12226,
+                                pattern_start => 12061,
+                                pattern_end => 12068})
             end,
             Rows@1 = case skeg_client@binary:vindex_list(Socket) of
                 {ok, Rows} -> Rows;
@@ -1285,12 +1285,12 @@ vindex_list_reports_created_indexes_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vindex_list_reports_created_indexes_test"/utf8>>,
-                                line => 412,
+                                line => 410,
                                 value => _assert_fail@2,
-                                start => 12243,
-                                'end' => 12291,
-                                pattern_start => 12254,
-                                pattern_end => 12262})
+                                start => 12231,
+                                'end' => 12279,
+                                pattern_start => 12242,
+                                pattern_end => 12250})
             end,
             Owned = gleam@list:filter(
                 Rows@1,
@@ -1332,7 +1332,7 @@ vindex_list_reports_created_indexes_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 434).
+-file("test/skeg_client_test.gleam", 432).
 -spec shards_returns_at_least_one_row_test() -> nil.
 shards_returns_at_least_one_row_test() ->
     with_socket(
@@ -1345,12 +1345,12 @@ shards_returns_at_least_one_row_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"shards_returns_at_least_one_row_test"/utf8>>,
-                                line => 436,
+                                line => 434,
                                 value => _assert_fail,
-                                start => 13041,
-                                'end' => 13084,
-                                pattern_start => 13052,
-                                pattern_end => 13060})
+                                start => 13029,
+                                'end' => 13072,
+                                pattern_start => 13040,
+                                pattern_end => 13048})
             end,
             gleeunit@should:be_true(erlang:length(Rows@1) >= 1),
             gleam@list:each(
@@ -1363,7 +1363,7 @@ shards_returns_at_least_one_row_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 446).
+-file("test/skeg_client_test.gleam", 444).
 -spec vector_create_duplicate_surfaces_error_test() -> nil.
 vector_create_duplicate_surfaces_error_test() ->
     with_socket(
@@ -1383,12 +1383,12 @@ vector_create_duplicate_surfaces_error_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"vector_create_duplicate_surfaces_error_test"/utf8>>,
-                                line => 449,
+                                line => 447,
                                 value => _assert_fail,
-                                start => 13411,
-                                'end' => 13511,
-                                pattern_start => 13422,
-                                pattern_end => 13429})
+                                start => 13399,
+                                'end' => 13499,
+                                pattern_start => 13410,
+                                pattern_end => 13417})
             end,
             case skeg_client@binary:vindex_create(
                 Socket,
@@ -1411,7 +1411,7 @@ vector_create_duplicate_surfaces_error_test() ->
         end
     ).
 
--file("test/skeg_client_test.gleam", 465).
+-file("test/skeg_client_test.gleam", 463).
 -spec ping_after_set_and_delete_keeps_connection_alive_test() -> nil.
 ping_after_set_and_delete_keeps_connection_alive_test() ->
     with_socket(
@@ -1429,12 +1429,12 @@ ping_after_set_and_delete_keeps_connection_alive_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"ping_after_set_and_delete_keeps_connection_alive_test"/utf8>>,
-                                line => 468,
+                                line => 466,
                                 value => _assert_fail,
-                                start => 14101,
-                                'end' => 14173,
-                                pattern_start => 14112,
-                                pattern_end => 14119})
+                                start => 14089,
+                                'end' => 14161,
+                                pattern_start => 14100,
+                                pattern_end => 14107})
             end,
             case skeg_client@binary:delete(Socket, Key) of
                 {ok, true} -> nil;
@@ -1444,12 +1444,12 @@ ping_after_set_and_delete_keeps_connection_alive_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"ping_after_set_and_delete_keeps_connection_alive_test"/utf8>>,
-                                line => 469,
+                                line => 467,
                                 value => _assert_fail@1,
-                                start => 14178,
-                                'end' => 14226,
-                                pattern_start => 14189,
-                                pattern_end => 14197})
+                                start => 14166,
+                                'end' => 14214,
+                                pattern_start => 14177,
+                                pattern_end => 14185})
             end,
             case skeg_client@binary:ping(Socket) of
                 {ok, nil} -> nil;
@@ -1459,18 +1459,18 @@ ping_after_set_and_delete_keeps_connection_alive_test() ->
                                 file => <<?FILEPATH/utf8>>,
                                 module => <<"skeg_client_test"/utf8>>,
                                 function => <<"ping_after_set_and_delete_keeps_connection_alive_test"/utf8>>,
-                                line => 470,
+                                line => 468,
                                 value => _assert_fail@2,
-                                start => 14231,
-                                'end' => 14271,
-                                pattern_start => 14242,
-                                pattern_end => 14249})
+                                start => 14219,
+                                'end' => 14259,
+                                pattern_start => 14230,
+                                pattern_end => 14237})
             end,
             nil
         end
     ).
 
--file("test/skeg_client_test.gleam", 475).
+-file("test/skeg_client_test.gleam", 473).
 -spec multiple_set_get_cycles_are_stable_test() -> nil.
 multiple_set_get_cycles_are_stable_test() ->
     with_socket(
@@ -1493,12 +1493,12 @@ multiple_set_get_cycles_are_stable_test() ->
                                         file => <<?FILEPATH/utf8>>,
                                         module => <<"skeg_client_test"/utf8>>,
                                         function => <<"multiple_set_get_cycles_are_stable_test"/utf8>>,
-                                        line => 481,
+                                        line => 479,
                                         value => _assert_fail,
-                                        start => 14539,
-                                        'end' => 14584,
-                                        pattern_start => 14550,
-                                        pattern_end => 14557})
+                                        start => 14527,
+                                        'end' => 14572,
+                                        pattern_start => 14538,
+                                        pattern_end => 14545})
                     end,
                     Got@1 = case skeg_client@binary:get(Socket, K) of
                         {ok, {some, Got}} -> Got;
@@ -1508,12 +1508,12 @@ multiple_set_get_cycles_are_stable_test() ->
                                         file => <<?FILEPATH/utf8>>,
                                         module => <<"skeg_client_test"/utf8>>,
                                         function => <<"multiple_set_get_cycles_are_stable_test"/utf8>>,
-                                        line => 482,
+                                        line => 480,
                                         value => _assert_fail@1,
-                                        start => 14591,
-                                        'end' => 14639,
-                                        pattern_start => 14602,
-                                        pattern_end => 14615})
+                                        start => 14579,
+                                        'end' => 14627,
+                                        pattern_start => 14590,
+                                        pattern_end => 14603})
                     end,
                     gleeunit@should:equal(Got@1, V),
                     nil

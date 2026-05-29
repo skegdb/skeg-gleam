@@ -75,7 +75,11 @@ pub fn main() -> Nil {
       io.println("  " <> int.to_string(list.length(rows)) <> " indexes:")
       list.each(rows, fn(v) {
         io.println(
-          "    " <> v.name <> " dim=" <> int.to_string(v.dim) <> " n_vec="
+          "    "
+          <> v.name
+          <> " dim="
+          <> int.to_string(v.dim)
+          <> " n_vec="
           <> int.to_string(v.n_vectors),
         )
       })
@@ -89,8 +93,11 @@ pub fn main() -> Nil {
       io.println("  " <> int.to_string(list.length(rows)) <> " shards")
       list.each(rows, fn(s) {
         io.println(
-          "    shard " <> int.to_string(s.shard_id) <> " n_keys="
-          <> int.to_string(s.n_keys) <> " cache_bytes="
+          "    shard "
+          <> int.to_string(s.shard_id)
+          <> " n_keys="
+          <> int.to_string(s.n_keys)
+          <> " cache_bytes="
           <> int.to_string(s.cache_bytes),
         )
       })
