@@ -106,6 +106,17 @@ SKEG_DEMO_PORT=7379 gleam run -m skeg_demo
 Expected output: PING, SET/GET roundtrip, VINDEX list, per-shard
 stats, DEL cleanup.
 
+## Server compatibility
+
+Tested against skeg-server 0.8.0 / native wire with 0x04. The native
+client decodes the 0.8.0 `Backpressure` error code (`binary.err_backpressure`,
+byte `0x04`) and exposes `binary.is_retryable(code)` to classify it (only
+`0x04` is retryable; an unknown code is not). The RESP3 client exposes
+`resp3.is_retryable(error_line)`, a table match on the first word of the
+error line (`BACKPRESSURE` or `RATELIMITED`), not a prefix check.
+`SKEG.VMSET` is not exposed by this client (only single-item `vset`), so
+its 0.8.0 array-reply change does not apply here.
+
 ## Status / scope
 
 What works:
