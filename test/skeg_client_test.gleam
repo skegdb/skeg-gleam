@@ -17,6 +17,7 @@ import gleeunit
 import gleeunit/should
 
 import skeg_client/binary
+import skeg_client/resp3
 
 /// Helper: 0..n-1 as a list. Lets us avoid depending on `list.range`,
 /// which is not exposed in every gleam_stdlib version this project may
@@ -483,4 +484,77 @@ pub fn multiple_set_get_cycles_are_stable_test() {
     })
     Nil
   })
+}
+
+// ── native ErrCode / retryability (0.8.0, pure, no server needed) ─────
+//
+// skeg-server 0.8.0 adds a fourth native error code, `0x04 Backpressure`,
+// which is the only retryable one. These tests exercise the decoder and
+// the classification helper directly against hand-built frame bodies -
+// no live server required, unlike everything else in this file.
+
+pub fn backpressure_frame_decodes_and_is_retryable_test() {
+  let body = <<binary.err_backpressure:size(8), 0:size(8)>>
+  case binary.decode_err(body) {
+    binary.ServerError(code, _) -> {
+      should.equal(code, binary.err_backpressure)
+      should.be_true(binary.is_retryable(code))
+    }
+  }
+}
+
+pub fn known_permanent_codes_are_not_retryable_test() {
+  should.be_false(binary.is_retryable(binary.err_not_found))
+  should.be_false(binary.is_retryable(binary.err_invalid_request))
+  should.be_false(binary.is_retryable(binary.err_internal))
+}
+
+pub fn unknown_error_code_keeps_its_byte_and_is_not_retryable_test() {
+  // 0x2A is not a code any build of skeg-server has ever emitted. The
+  // decoder must keep the raw byte rather than substitute a known code
+  // (substituting would be a client inventing a classification the
+  // server never sent), and it must not be treated as retryable.
+  let unknown_code = 0x2A
+  let body = <<unknown_code:size(8), 0:size(8)>>
+  case binary.decode_err(body) {
+    binary.ServerError(code, _) -> {
+      should.equal(code, unknown_code)
+      should.be_false(binary.is_retryable(code))
+    }
+  }
+}
+
+// ── RESP3 retryable classification (0.8.0) ─────────────────────────────
+//
+// Retryable refusals on RESP3 begin with `BACKPRESSURE` (server-decided)
+// or `RATELIMITED` (passed through verbatim from a tenant backend).
+// `is_retryable` must be a table of exact first words, not a prefix
+// check on one of them - a message that merely starts with the same
+// letters, or carries the word anywhere but first, must not match.
+
+pub fn resp3_backpressure_line_is_retryable_test() {
+  should.be_true(resp3.is_retryable("BACKPRESSURE ingress budget: full"))
+}
+
+pub fn resp3_ratelimited_line_is_retryable_test() {
+  should.be_true(resp3.is_retryable("RATELIMITED try again later"))
+}
+
+pub fn resp3_err_line_is_not_retryable_test() {
+  should.be_false(resp3.is_retryable("ERR tenant vector quota exceeded"))
+}
+
+pub fn resp3_word_containing_backpressure_is_not_a_prefix_match_test() {
+  // Same leading letters as BACKPRESSURE but not an exact word match -
+  // a prefix check on "BACKPRESSURE" would wrongly accept this.
+  should.be_false(resp3.is_retryable("BACKPRESSUREX something"))
+}
+
+pub fn resp3_backpressure_not_as_first_word_is_not_retryable_test() {
+  should.be_false(resp3.is_retryable("ERR see BACKPRESSURE for details"))
+}
+
+pub fn resp3_line_with_no_space_matches_whole_line_test() {
+  should.be_true(resp3.is_retryable("BACKPRESSURE"))
+  should.be_false(resp3.is_retryable("RATELIMIT"))
 }
