@@ -12,6 +12,7 @@ import gleam/int
 import gleam/list
 import gleam/option.{type Option, None, Some}
 import gleam/result
+import gleam/string
 
 import skeg_client/binary.{type SkegError, IoError, ProtocolError, ServerError}
 
@@ -42,6 +43,28 @@ pub type Reply {
   ReplyInt(Int)
   ReplyArray(List(Reply))
   ReplyNull
+}
+
+/// Does this RESP3 error line mean "send the same command again is
+/// worth doing"? skeg-server 0.8.0 spells a retryable refusal with the
+/// first word of the error line: `BACKPRESSURE` for everything the
+/// server itself decides, or `RATELIMITED` when it is passed through
+/// verbatim from a tenant backend's own rate limit. This is a TABLE of
+/// exact words, not a prefix check on one of them - a backend can
+/// introduce a fourth word this client has never seen, which must
+/// classify as permanent rather than match by accident. On the native
+/// wire the equivalent is `binary.is_retryable`, decided from one byte
+/// instead of a word.
+pub fn is_retryable(error_line: String) -> Bool {
+  let first_word = case string.split_once(error_line, " ") {
+    Ok(#(word, _rest)) -> word
+    Error(_) -> error_line
+  }
+  case first_word {
+    "BACKPRESSURE" -> True
+    "RATELIMITED" -> True
+    _ -> False
+  }
 }
 
 pub fn hello(socket: Socket, version: Int) -> Result(Reply, SkegError) {

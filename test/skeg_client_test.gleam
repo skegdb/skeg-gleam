@@ -500,6 +500,7 @@ pub fn backpressure_frame_decodes_and_is_retryable_test() {
       should.equal(code, binary.err_backpressure)
       should.be_true(binary.is_retryable(code))
     }
+    _ -> should.fail()
   }
 }
 
@@ -521,6 +522,7 @@ pub fn unknown_error_code_keeps_its_byte_and_is_not_retryable_test() {
       should.equal(code, unknown_code)
       should.be_false(binary.is_retryable(code))
     }
+    _ -> should.fail()
   }
 }
 
