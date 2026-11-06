@@ -93,18 +93,30 @@ spawn_server(Exe, Args, {Log, Env}) ->
     {os_pid, Pid} = erlang:port_info(Port, os_pid),
     {Port, Pid}.
 
-%% SIGTERM, then SIGKILL if the server has not exited within `Grace` ms.
-%% Returns <<"term">>, <<"kill">> or <<"gone">>.
+%% Sends SIGTERM and waits `Grace` ms for the server to exit. The stop is
+%% clean only when the server exits by itself with status 0 after SIGTERM.
+%% Otherwise it is SIGKILLed if still running, and the error names what
+%% happened: an exit status other than 0, a server that had already exited
+%% before the stop, or one that ignored SIGTERM.
 stop_server({Port, Pid}, Grace) ->
     case erlang:port_info(Port) of
-        undefined -> <<"gone">>;
+        undefined ->
+            receive
+                {Port, {exit_status, Status}} ->
+                    {error, iolist_to_binary(io_lib:format("server had already exited with status ~b", [Status]))}
+            after 0 ->
+                {error, <<"server had already exited, status unknown">>}
+            end;
         _ ->
             os:cmd("kill -TERM " ++ integer_to_list(Pid)),
             receive
-                {Port, {exit_status, _}} -> <<"term">>
+                {Port, {exit_status, 0}} -> {ok, nil};
+                {Port, {exit_status, Status}} ->
+                    {error, iolist_to_binary(io_lib:format("server exited with status ~b after SIGTERM", [Status]))}
             after Grace ->
                 os:cmd("kill -KILL " ++ integer_to_list(Pid)),
-                receive {Port, {exit_status, _}} -> <<"kill">> after Grace -> <<"kill">> end
+                receive {Port, {exit_status, _}} -> ok after Grace -> ok end,
+                {error, iolist_to_binary(io_lib:format("server still running ~b ms after SIGTERM; SIGKILLed", [Grace]))}
             end
     end.
 

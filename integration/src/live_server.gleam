@@ -114,15 +114,16 @@ pub fn start(
   }
 }
 
-/// Stops the server; returns `term`, `kill` or `gone`.
-pub fn stop(server: Server) -> String {
+/// Stops the server. `Ok` only when it exits with status 0 within 5 s of
+/// SIGTERM; otherwise it is killed and the error says what happened.
+pub fn stop(server: Server) -> Result(Nil, String) {
   stop_handle(server.handle, 5000)
 }
 
 /// Stops the server and starts the same binary and flags on the same data
 /// directory. The port may change.
 pub fn restart(server: Server) -> Result(Server, String) {
-  let _ = stop(server)
+  use Nil <- result.try(stop(server))
   start(
     server.manifest,
     server.root,
@@ -227,7 +228,7 @@ fn spawn_server(
 ) -> Handle
 
 @external(erlang, "integration_ffi", "stop_server")
-fn stop_handle(handle: Handle, grace: Int) -> String
+fn stop_handle(handle: Handle, grace: Int) -> Result(Nil, String)
 
 @external(erlang, "integration_ffi", "monotonic_ms")
 pub fn monotonic_ms() -> Int

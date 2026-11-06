@@ -31,8 +31,9 @@ pub fn main() -> Nil {
       let resp = run_resp(server_manifest, cli_manifest, root <> "/resp")
       let native = run_native(server_manifest, root <> "/native")
       let results = list.append(resp, native)
+      // One stop check per server, besides the cases.
       let total =
-        list.length(resp_cases.cases()) + list.length(native_cases.cases())
+        list.length(resp_cases.cases()) + list.length(native_cases.cases()) + 2
       let completed = list.count(results, fn(r) { r.1 == Ok(Nil) })
       io.println(
         "completed "
@@ -68,6 +69,8 @@ fn describe(manifest: Manifest) -> String {
   <> " dirty="
   <> string.inspect(manifest.dirty)
 }
+
+const stop_check = "server exits with status 0 after SIGTERM"
 
 // ── RESP3, strict multi-tenant ───────────────────────────────────────
 
@@ -106,9 +109,10 @@ fn run_resp(
         list.map(resp_cases.cases(), fn(c) {
           report("resp3", c.name, run_case(fn() { c.run(live) }))
         })
-      io.println("resp3 server stop: " <> live_server.stop(get_cell(current)))
+      let stopped =
+        report("resp3", stop_check, live_server.stop(get_cell(current)))
       release(root, "resp3")
-      results
+      list.append(results, [stopped])
     }
   }
 }
@@ -215,9 +219,9 @@ fn run_native(
             })
           report("native", c.name, outcome)
         })
-      io.println("native server stop: " <> live_server.stop(server))
+      let stopped = report("native", stop_check, live_server.stop(server))
       release(root, "native")
-      results
+      list.append(results, [stopped])
     }
   }
 }
