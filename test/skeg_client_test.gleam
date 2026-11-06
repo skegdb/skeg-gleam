@@ -17,7 +17,6 @@ import gleeunit
 import gleeunit/should
 
 import skeg_client/binary
-import skeg_client/resp3
 
 /// Helper: 0..n-1 as a list. Lets us avoid depending on `list.range`,
 /// which is not exposed in every gleam_stdlib version this project may
@@ -524,39 +523,4 @@ pub fn unknown_error_code_keeps_its_byte_and_is_not_retryable_test() {
     }
     _ -> should.fail()
   }
-}
-
-// ── RESP3 retryable classification (0.8.0) ─────────────────────────────
-//
-// Retryable refusals on RESP3 begin with `BACKPRESSURE` (server-decided)
-// or `RATELIMITED` (passed through verbatim from a tenant backend).
-// `is_retryable` must be a table of exact first words, not a prefix
-// check on one of them - a message that merely starts with the same
-// letters, or carries the word anywhere but first, must not match.
-
-pub fn resp3_backpressure_line_is_retryable_test() {
-  should.be_true(resp3.is_retryable("BACKPRESSURE ingress budget: full"))
-}
-
-pub fn resp3_ratelimited_line_is_retryable_test() {
-  should.be_true(resp3.is_retryable("RATELIMITED try again later"))
-}
-
-pub fn resp3_err_line_is_not_retryable_test() {
-  should.be_false(resp3.is_retryable("ERR tenant vector quota exceeded"))
-}
-
-pub fn resp3_word_containing_backpressure_is_not_a_prefix_match_test() {
-  // Same leading letters as BACKPRESSURE but not an exact word match -
-  // a prefix check on "BACKPRESSURE" would wrongly accept this.
-  should.be_false(resp3.is_retryable("BACKPRESSUREX something"))
-}
-
-pub fn resp3_backpressure_not_as_first_word_is_not_retryable_test() {
-  should.be_false(resp3.is_retryable("ERR see BACKPRESSURE for details"))
-}
-
-pub fn resp3_line_with_no_space_matches_whole_line_test() {
-  should.be_true(resp3.is_retryable("BACKPRESSURE"))
-  should.be_false(resp3.is_retryable("RATELIMIT"))
 }

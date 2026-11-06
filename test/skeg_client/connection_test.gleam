@@ -3,6 +3,7 @@ import gleam/erlang/process
 import gleam/int
 import gleam/list
 import gleam/string
+import skeg_client
 import skeg_client/connection
 import skeg_client/error.{
   ConnectFailed, ConnectionClosed, DeadlineExceeded, MalformedReply, NotSent,
@@ -34,6 +35,13 @@ pub fn connect_to_a_closed_port_fails_test() {
   let assert Error(ConnectFailed(_)) =
     connection.new("127.0.0.1", test_peer.closed_port())
     |> connection.connect
+}
+
+pub fn default_connect_sends_a_bare_hello_test() {
+  let peer = test_peer.start([Expect(hello), Send(hello_reply), ExpectClosed])
+  let assert Ok(conn) = skeg_client.connect("127.0.0.1", peer.port)
+  connection.close(conn)
+  assert test_peer.outcome(peer) == Ok(Nil)
 }
 
 pub fn refused_credentials_fail_and_close_the_socket_test() {
@@ -369,6 +377,17 @@ pub fn error_reply_keeps_word_message_and_reply_test() {
   assert error.from_reply(BlobError("ERR", "x"))
     == Ok(ServerError("ERR", "x", BlobError("ERR", "x")))
   assert error.from_reply(SimpleString("OK")) == Error(Nil)
+}
+
+pub fn temporary_word_counts_only_as_the_whole_first_word_test() {
+  let temporary = fn(line) {
+    let assert Ok(error) = error.from_reply(SimpleError(line))
+    error.is_temporary(error)
+  }
+  assert temporary("BACKPRESSURE")
+  assert !temporary("ERR see BACKPRESSURE for details")
+  assert !temporary("RATELIMIT")
+  assert !temporary("BACKPRESSUREX something")
 }
 
 fn backpressure() -> error.Error {

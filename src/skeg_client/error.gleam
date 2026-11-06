@@ -3,8 +3,9 @@
 //// What an error proves about the request decides what the caller may do
 //// next:
 ////
-//// - `ConnectFailed` and `NotSent`: no byte of the request reached the
-////   server, so nothing was applied. `nothing_applied` is true only here.
+//// - `ConnectFailed`, `InvalidArgument` and `NotSent`: no byte of the
+////   request reached the server, so nothing was applied. `nothing_applied`
+////   is true only here.
 //// - `ServerError`: the server answered with an error. It may have applied
 ////   part of the request before failing.
 //// - `OutcomeUnknown`: no complete answer arrived. The request may have been
@@ -21,6 +22,9 @@ import skeg_client/resp_codec.{
 pub type Error {
   /// The TCP connection could not be opened.
   ConnectFailed(reason: String)
+  /// An argument cannot be sent as given, for example an id outside the
+  /// unsigned 64-bit range. Nothing was sent.
+  InvalidArgument(reason: String)
   /// The server answered with an error reply. `code` is the first word of
   /// the reply, such as `ERR`, `WRONGPASS` or `BACKPRESSURE`; `reply` is the
   /// reply exactly as received. The connection stays usable.
@@ -61,10 +65,10 @@ pub type UnknownReason {
 }
 
 /// Whether the error proves that the server applied nothing: the connection
-/// was never opened or the request was never sent.
+/// was never opened, or the request was rejected or dropped before sending.
 pub fn nothing_applied(error: Error) -> Bool {
   case error {
-    ConnectFailed(_) | NotSent(_) -> True
+    ConnectFailed(_) | InvalidArgument(_) | NotSent(_) -> True
     _ -> False
   }
 }
