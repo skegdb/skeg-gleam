@@ -1,8 +1,13 @@
-//// Binary-protocol client (skeg-proto).
+//// Client for skeg's native binary protocol (native v1 frames).
 ////
-//// Wire format mirrors the Python `skeg/_wire.py`: 24-byte header,
-//// little-endian throughout. See FEATURES.md §6.1 for the canonical
-//// reference.
+//// Native v1 has no authentication: use it only on a server without tenant
+//// auth. On a skeg 0.8 server, `vindex_create` over v1 creates durable disk
+//// indexes of kind `KindInt8` only; `BackendFlat`, `KindF32` and
+//// `KindBinary` are refused by the server with `ServerError`. Use the RESP3
+//// modules (`skeg_client/vector`) for other index kinds, flat indexes,
+//// payloads, filters and batches.
+////
+//// Frames have a 24-byte header, little-endian throughout.
 
 import gleam/bit_array
 import gleam/list

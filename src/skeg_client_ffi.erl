@@ -11,7 +11,6 @@
     tcp_send/2,
     tcp_recv/2,
     tcp_close/1,
-    get_env/1,
     connect/3,
     send/3,
     recv/2,
@@ -20,14 +19,6 @@
     hand_over/2,
     monotonic_ms/0
 ]).
-
-%% Read an OS environment variable. Returns {ok, Value :: binary()} or
-%% {error, nil} so the Gleam side can pattern-match on `Result(BitArray, Nil)`.
-get_env(Name) when is_binary(Name) ->
-    case os:getenv(binary_to_list(Name)) of
-        false -> {error, nil};
-        Value -> {ok, list_to_binary(Value)}
-    end.
 
 %% Open a TCP connection to Host:Port. Returns {ok, Socket} | {error, Reason}.
 %% Socket is in `binary` mode with `packet` raw and 5s timeout default.

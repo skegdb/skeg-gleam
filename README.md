@@ -1,137 +1,134 @@
-# skeg_client (Gleam)
+# skeg_client
 
-Gleam client for [skeg](https://github.com/skegdb/skeg). Two
-transports: native binary protocol (port 7379) and RESP2/3 (port 6379).
+Gleam client for [skeg](https://github.com/skegdb/skeg), a key-value and
+vector store. It speaks RESP3 to a skeg 0.8 server: authentication, key-value
+commands, vector indexes, batches with a result per item, payload filters and
+server capabilities. It runs on the Erlang target.
 
-**Status: alpha, pre-release.** Not yet on Hex. The binary client
-covers KV + vector. The RESP3 client is the minimal HELLO/GET/SET/DEL
-subset plus `SKEG.STATS`/`SKEG.WHOAMI`. AUTH/HELLO AUTH is a follow-up.
+## Install
 
-## Install (when on Hex)
+The package is not yet published on Hex. Depend on it by path:
 
 ```toml
-# In your gleam.toml
 [dependencies]
-skeg_client = ">= 0.1 and < 1.0"
+skeg_client = { path = "../skeg-gleam" }
 ```
 
-For now, from this monorepo, depend by path:
+Requires Gleam 1.19 or later on the Erlang target.
 
-```toml
-# In your gleam.toml
-skeg_client = { path = "../../skeg/adapters/gleam" }
-```
-
-## Quick start (binary protocol)
+## Usage
 
 ```gleam
-import gleam/bit_array
 import gleam/option.{Some}
-import skeg_client/binary
+import skeg_client/connection
+import skeg_client/kv
+import skeg_client/vector
 
 pub fn main() {
-  let assert Ok(socket) = binary.connect("127.0.0.1", 7379)
-  let assert Ok(Nil) = binary.set(
-    socket,
-    bit_array.from_string("hello"),
-    bit_array.from_string("world"),
-  )
-  let assert Ok(Some(value)) =
-    binary.get(socket, bit_array.from_string("hello"))
-  let _ = binary.close(socket)
-}
-```
+  let assert Ok(conn) =
+    connection.new("127.0.0.1", 6379)
+    |> connection.credentials(username: "alice", password: "secret")
+    |> connection.connect
 
-## Vector example
+  let assert Ok(Nil) = kv.set(conn, <<"greeting">>, <<"hello">>)
+  let assert Ok(Some(<<"hello">>)) = kv.get(conn, <<"greeting">>)
 
-```gleam
-import skeg_client/binary.{KindF32, BackendFlat}
-
-pub fn vector_example() {
-  let assert Ok(s) = binary.connect("127.0.0.1", 7379)
   let assert Ok(Nil) =
-    binary.vindex_create(s, "notes", 8, KindF32, BackendFlat)
-  let v = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
-  let assert Ok(Nil) = binary.vset(s, "notes", 1, v)
-  let assert Ok(hits) = binary.vsearch(s, "notes", v, 10)
-  // hits is `List(Hit(id: Int, score: Float))`, sorted by descending
-  // cosine similarity.
-  let _ = binary.close(s)
+    vector.create(conn, vector.index("docs", 4) |> vector.if_not_exists)
+  let assert Ok(Nil) =
+    vector.set_with_payload(conn, "docs", 1, [0.1, 0.2, 0.3, 0.4], <<"lang=it">>)
+  let assert Ok(hits) =
+    vector.search(
+      conn,
+      "docs",
+      vector.query([0.1, 0.2, 0.3, 0.4], 10)
+        |> vector.with_payload
+        |> vector.filter("lang = it"),
+    )
+
+  connection.close(conn)
 }
 ```
 
-## Test
+| Module | Purpose |
+|---|---|
+| `skeg_client/connection` | Connect, authenticate, deadlines, raw commands |
+| `skeg_client/kv` | `get`, `set`, `delete`, `mget`, `incr`, `incr_by` |
+| `skeg_client/vector` | `create`, `info`, `list`, `drop`, `set`, `set_with_payload`, `set_many`, `get`, `delete`, `search` |
+| `skeg_client/server` | `ping`, `capabilities`, `whoami` |
+| `skeg_client/error` | Error type and what each error proves about the request |
+| `skeg_client/resp_codec` | RESP2/RESP3 encoder and incremental decoder |
+| `skeg_client/binary` | Native protocol, unauthenticated, reduced scope (see below) |
 
-The test suite expects a skeg server reachable on `127.0.0.1:$SKEG_TEST_PORT`.
-The recipe:
+## Connections
+
+`connect` returns only after the server has accepted `HELLO 3`, with
+`AUTH` when credentials are set. One process owns the socket; any number of
+processes can share a connection, and their commands are sent one at a time.
+
+| Setting | Default |
+|---|---|
+| `connect_timeout` | 5000 ms |
+| `request_timeout` | 5000 ms, for the handshake and each command |
+| `max_reply_bytes` | 256 MiB |
+
+A command's deadline covers waiting behind other commands, sending, and
+reading the whole reply. `connection.command_within` sets a different
+deadline for one command.
+
+## Errors and retries
+
+| Error | What it proves |
+|---|---|
+| `ConnectFailed`, `InvalidArgument`, `NotSent` | Nothing reached the server. |
+| `ServerError(code, message, reply)` | The server answered with an error. It may have applied part of the request. |
+| `OutcomeUnknown` | No complete reply arrived. The request may have been applied. The connection is closed. |
+| `UnexpectedReply` | The reply had a shape the command does not expect. |
+
+The client never sends a command again on its own. `error.nothing_applied`
+tells whether a write can be sent again safely; `error.is_temporary` tells
+whether the server called its refusal temporary (`BACKPRESSURE`,
+`RATELIMITED`), which says nothing about effects already applied.
+
+## Vectors
+
+- Vectors are lists of floats sent as little-endian float32; each component
+  must fit in a float32.
+- Ids are unsigned 64-bit integers.
+- `vector.index(name, dim)` creates a durable disk index of kind `Tq2`.
+  `vector.in_memory` makes it a flat index that does not survive a restart.
+  Every option is sent explicitly.
+- `set_many` returns one result per item. It accepts at most 4096 items and
+  1 MiB per payload; the server refuses batches whose vectors exceed 64 MiB.
+  An empty payload cannot be sent in a batch, because the server stores it
+  as no payload.
+- `server.capabilities` reports the server's limits (`max_dim`, `max_k`,
+  `max_l`). The server reduces a larger `k` or search list to its limit.
+
+## Native protocol
+
+`skeg_client/binary` speaks native v1 frames. It has no authentication, so
+use it only with a server that runs without tenant auth. On skeg 0.8 it
+creates durable disk indexes of kind `KindInt8` only; use RESP3 for anything
+else.
+
+## Development
 
 ```sh
-# 1. Start a skeg-server in one shell (use any free port):
-cargo run --release -p skeg-server -- --data-dir /tmp/skeg-gleam --addr 127.0.0.1:7400
-
-# 2. Run gleam tests with that port:
-SKEG_TEST_PORT=7400 gleam test
+gleam test
 ```
 
-Tests skip silently when `SKEG_TEST_PORT` is unset, so `gleam test` is
-safe in CI without a live server (it just no-ops every assertion).
-
-### Test-suite safety
-
-When `SKEG_TEST_PORT` does point at a live server, the test suite
-creates VINDEX entries with the `gltest-` prefix and writes a handful
-of KV keys (`gleam-test-key`, `gleam-overwrite`, ...). The cleanup
-loop only drops VINDEX names that match the `gltest-` prefix; other
-indexes are left untouched. **KV keys are not cleaned up** - they
-accumulate across runs. For repeated runs against the same server,
-either restart the server or wipe the data dir between runs. Library
-users (your own programs) name VINDEX however they want; the prefix
-is a test-only convention.
-
-## Running the demo
-
-A standalone Gleam program in `src/skeg_demo.gleam` exercises the
-library exactly as an end-user would (no test framework). Useful for
-quick smoke checks:
+runs the unit tests, which need no server. The live checks in
+`integration/` start a real server from a manifest (binary path and
+SHA-256) and run against the package built from this repository:
 
 ```sh
-# in one shell
-cargo run --release -p skeg-server -- --data-dir /tmp/skeg-demo --addr 127.0.0.1:7379
-
-# in another
-cd adapters/gleam
-SKEG_DEMO_PORT=7379 gleam run -m skeg_demo
+SKEG_SERVER_MANIFEST=/path/server.json SKEG_CLI_MANIFEST=/path/cli.json \
+  integration/run.sh
 ```
 
-Expected output: PING, SET/GET roundtrip, VINDEX list, per-shard
-stats, DEL cleanup.
-
-## Server compatibility
-
-Tested against skeg-server 0.8.0 / native wire with 0x04. The native
-client decodes the 0.8.0 `Backpressure` error code (`binary.err_backpressure`,
-byte `0x04`) and exposes `binary.is_retryable(code)` to classify it (only
-`0x04` is retryable; an unknown code is not). The RESP3 client exposes
-`resp3.is_retryable(error_line)`, a table match on the first word of the
-error line (`BACKPRESSURE` or `RATELIMITED`), not a prefix check.
-`SKEG.VMSET` is not exposed by this client (only single-item `vset`), so
-its 0.8.0 array-reply change does not apply here.
-
-## Status / scope
-
-What works:
-
-- Binary protocol: PING, GET, SET, DEL, MGET, VINDEX CREATE/DROP,
-  VSET, VGET, VDEL, VSEARCH
-- RESP3: HELLO, PING, GET, SET, DEL, SKEG.STATS, SKEG.WHOAMI
-
-What is not (yet) implemented:
-
-- RESP3 MGET/MSET/INCR (trivial extensions, follow-up)
-- Multi-tenant HELLO AUTH (requires HMAC + token handling)
-- Async / pipelining (current client is one request per round-trip)
-- Connection pooling (each `connect` opens one socket)
-- Hex package publication
+They exit non-zero when a manifest is missing, a binary does not match its
+hash, or any case does not complete.
 
 ## License
 
