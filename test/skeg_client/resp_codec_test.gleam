@@ -49,7 +49,7 @@ pub fn bulk_at_the_limit_waits_for_the_body_test() {
     bit_array.from_string(
       "$" <> int.to_string(resp_codec.max_bulk_bytes) <> "\r\n",
     )
-  assert resp_codec.decode(frame) == Incomplete
+  let assert Incomplete(_) = resp_codec.decode(frame)
 }
 
 pub fn aggregate_over_the_limit_is_rejected_test() {
@@ -65,7 +65,7 @@ pub fn aggregate_at_the_limit_waits_for_elements_test() {
     bit_array.from_string(
       "*" <> int.to_string(resp_codec.max_aggregate_count) <> "\r\n",
     )
-  assert resp_codec.decode(frame) == Incomplete
+  let assert Incomplete(_) = resp_codec.decode(frame)
 }
 
 pub fn negative_one_is_null_only_for_array_and_bulk_test() {
@@ -89,11 +89,24 @@ pub fn nesting_at_the_limit_is_accepted_test() {
   assert depth_of(value) == resp_codec.max_depth
 }
 
+pub fn closed_aggregates_do_not_count_towards_the_depth_of_siblings_test() {
+  let siblings = resp_codec.max_depth + 10
+  let child = <<"*1\r\n:1\r\n">>
+  let frame = <<
+    "*",
+    int.to_string(siblings):utf8,
+    "\r\n",
+    bit_array.concat(list.repeat(child, siblings)):bits,
+  >>
+  assert resp_codec.decode(frame)
+    == Complete(Array(list.repeat(Array([Integer(1)]), siblings)), <<>>)
+}
+
 pub fn length_header_without_terminator_is_bounded_test() {
   let limit = resp_codec.max_header_bytes
   let at_limit = bit_array.from_string("$" <> string.repeat("1", limit))
   let over_limit = bit_array.from_string("$" <> string.repeat("1", limit + 1))
-  assert resp_codec.decode(at_limit) == Incomplete
+  let assert Incomplete(_) = resp_codec.decode(at_limit)
   assert resp_codec.decode(over_limit) == Invalid(HeaderTooLong)
   assert resp_codec.decode(<<over_limit:bits, "\r\n">>)
     == Invalid(HeaderTooLong)
@@ -102,7 +115,7 @@ pub fn length_header_without_terminator_is_bounded_test() {
 pub fn header_ending_in_a_lone_carriage_return_waits_test() {
   let limit = resp_codec.max_header_bytes
   let frame = bit_array.from_string("*" <> string.repeat("1", limit) <> "\r")
-  assert resp_codec.decode(frame) == Incomplete
+  let assert Incomplete(_) = resp_codec.decode(frame)
 }
 
 pub fn integer_line_is_bounded_test() {
@@ -193,7 +206,7 @@ pub fn malformed_element_inside_an_aggregate_fails_the_frame_test() {
 // ── Incomplete input ─────────────────────────────────────────────────
 
 pub fn empty_input_is_incomplete_test() {
-  assert resp_codec.decode(<<>>) == Incomplete
+  let assert Incomplete(_) = resp_codec.decode(<<>>)
 }
 
 pub fn every_strict_prefix_of_a_frame_is_incomplete_test() {
@@ -201,13 +214,14 @@ pub fn every_strict_prefix_of_a_frame_is_incomplete_test() {
   let size = bit_array.byte_size(frame)
   int.range(from: 0, to: size, with: Nil, run: fn(_, cut) {
     let assert Ok(prefix) = bit_array.slice(frame, 0, cut)
-    assert resp_codec.decode(prefix) == Incomplete
+    let assert Incomplete(_) = resp_codec.decode(prefix)
+    Nil
   })
   assert resp_codec.decode(frame) == Complete(composite_value(), <<>>)
 }
 
 pub fn map_missing_its_last_value_is_incomplete_test() {
-  assert resp_codec.decode(<<"%2\r\n+a\r\n:1\r\n+b\r\n">>) == Incomplete
+  let assert Incomplete(_) = resp_codec.decode(<<"%2\r\n+a\r\n:1\r\n+b\r\n">>)
 }
 
 // ── Frame boundaries ─────────────────────────────────────────────────
@@ -371,6 +385,63 @@ pub fn verbatim_string_test() {
     == Complete(Verbatim("mkd", <<>>), <<>>)
 }
 
+// ── Fragmented input ─────────────────────────────────────────────────
+
+pub fn fed_fragments_decode_like_the_whole_buffer_test() {
+  let frame = composite_frame()
+  assert feed_in_fragments(frame, 1) == #(composite_value(), <<>>)
+  assert feed_in_fragments(frame, 3) == #(composite_value(), <<>>)
+  assert feed_in_fragments(frame, 7) == #(composite_value(), <<>>)
+}
+
+pub fn fed_fragments_keep_the_bytes_after_the_frame_test() {
+  let frame = <<"*2\r\n:1\r\n:2\r\n">>
+  assert feed_in_fragments(<<frame:bits, "+next\r\n">>, 1)
+    == #(Array([Integer(1), Integer(2)]), <<"+next\r\n">>)
+}
+
+pub fn each_byte_is_examined_once_when_fed_one_at_a_time_test() {
+  // A large aggregate of long lines and payloads: a decoder that restarts
+  // from the frame's first byte on every fragment examines far more bytes
+  // than it has received.
+  let element = <<"+", string.repeat("x", 200):utf8, "\r\n">>
+  let payload = <<"$300\r\n", 0:size(2400), "\r\n">>
+  let frame = <<
+    "*1000\r\n",
+    bit_array.concat(list.flatten(list.repeat([element, payload], 500))):bits,
+  >>
+  assert examined_while_feeding(frame) <= bit_array.byte_size(frame)
+}
+
+pub fn a_line_split_at_its_carriage_return_is_examined_once_test() {
+  let frame = <<"+", string.repeat("y", 1000):utf8, "\r\n">>
+  assert examined_while_feeding(frame) <= bit_array.byte_size(frame)
+}
+
+pub fn examined_bytes_account_for_every_complete_element_test() {
+  let assert Incomplete(decoder) =
+    resp_codec.decode(<<"*3\r\n+ab\r\n$2\r\nxy\r\n:4">>)
+  // Three complete elements, then the marker and digit of `:4`.
+  assert resp_codec.examined_bytes(decoder) == 4 + 5 + 8 + 2
+}
+
+pub fn invalid_bytes_in_a_later_fragment_are_rejected_test() {
+  let assert Incomplete(decoder) = resp_codec.decode(<<"*2\r\n:1\r\n">>)
+  assert resp_codec.feed(decoder, <<"#x\r\n">>) == Invalid(InvalidBoolean)
+  let assert Incomplete(decoder) = resp_codec.decode(<<"$3\r\nab">>)
+  assert resp_codec.feed(decoder, <<"cXY">>) == Invalid(MissingTerminator)
+}
+
+pub fn limits_hold_across_fragments_test() {
+  let assert Incomplete(decoder) = resp_codec.decode(<<"$1">>)
+  let header = string.repeat("1", resp_codec.max_header_bytes)
+  assert resp_codec.feed(decoder, bit_array.from_string(header))
+    == Invalid(HeaderTooLong)
+  let assert Incomplete(decoder) =
+    resp_codec.decode(nested_arrays(resp_codec.max_depth, <<>>))
+  assert resp_codec.feed(decoder, <<"*1\r\n:1\r\n">>) == Invalid(NestingTooDeep)
+}
+
 // ── Encoding ─────────────────────────────────────────────────────────
 
 pub fn command_is_encoded_as_an_array_of_bulk_strings_test() {
@@ -437,7 +508,7 @@ fn composite_value() -> resp_codec.Value {
 fn drain(buffer: BitArray, pending: BitArray) -> List(resp_codec.Value) {
   case resp_codec.decode(buffer) {
     Complete(value, rest) -> [value, ..drain(rest, pending)]
-    Incomplete ->
+    Incomplete(_) ->
       case pending {
         <<>> -> {
           assert buffer == <<>>
@@ -447,5 +518,63 @@ fn drain(buffer: BitArray, pending: BitArray) -> List(resp_codec.Value) {
       }
     Invalid(reason) ->
       panic as { "unexpected decode error: " <> string.inspect(reason) }
+  }
+}
+
+/// Feeds `frame` in fragments of `size` bytes and returns the decoded value
+/// with the bytes left after it.
+fn feed_in_fragments(
+  frame: BitArray,
+  size: Int,
+) -> #(resp_codec.Value, BitArray) {
+  let assert [first, ..rest] = chunks(frame, size)
+  feed_all(resp_codec.decode(first), rest)
+}
+
+fn feed_all(
+  decoded: resp_codec.Decoded,
+  fragments: List(BitArray),
+) -> #(resp_codec.Value, BitArray) {
+  case decoded, fragments {
+    Complete(value, rest), _ -> #(value, bit_array.concat([rest, ..fragments]))
+    Incomplete(decoder), [next, ..others] ->
+      feed_all(resp_codec.feed(decoder, next), others)
+    Incomplete(_), [] -> panic as "frame ended early"
+    Invalid(reason), _ ->
+      panic as { "unexpected decode error: " <> string.inspect(reason) }
+  }
+}
+
+/// Bytes examined by the decoder up to the last fragment before the frame
+/// completes, feeding one byte at a time.
+fn examined_while_feeding(frame: BitArray) -> Int {
+  let assert [first, ..rest] = chunks(frame, 1)
+  examined_loop(resp_codec.decode(first), rest, 0)
+}
+
+fn examined_loop(
+  decoded: resp_codec.Decoded,
+  fragments: List(BitArray),
+  last: Int,
+) -> Int {
+  case decoded, fragments {
+    Incomplete(decoder), [next, ..others] ->
+      examined_loop(
+        resp_codec.feed(decoder, next),
+        others,
+        resp_codec.examined_bytes(decoder),
+      )
+    Complete(_, <<>>), [] -> last
+    _, _ -> panic as "frame did not decode to its end"
+  }
+}
+
+fn chunks(bytes: BitArray, size: Int) -> List(BitArray) {
+  case bytes {
+    <<chunk:bytes-size(size), rest:bytes>> if rest != <<>> -> [
+      chunk,
+      ..chunks(rest, size)
+    ]
+    _ -> [bytes]
   }
 }

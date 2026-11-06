@@ -51,6 +51,12 @@ step(Socket, {respond, Length, Reply}) ->
         {ok, Request} -> step(Socket, {send, Reply(Request)});
         {error, Reason} -> {error, describe("respond", Reason)}
     end;
+step(Socket, {expect_silence, Ms}) ->
+    case gen_tcp:recv(Socket, 0, Ms) of
+        {error, timeout} -> ok;
+        {ok, Data} -> {error, iolist_to_binary(io_lib:format("expected silence, got ~p", [Data]))};
+        {error, Reason} -> {error, describe("expect_silence", Reason)}
+    end;
 step(Socket, expect_closed) ->
     case gen_tcp:recv(Socket, 0, 5000) of
         {error, closed} -> ok;

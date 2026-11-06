@@ -1,14 +1,15 @@
 //// RESP2 and RESP3 wire codec.
 ////
 //// The codec is pure: it never touches a socket. `decode` reads one frame
-//// from the front of a buffer and returns the bytes that follow it, so a
-//// connection keeps one growing buffer and calls `decode` again after every
-//// read:
+//// from the front of a buffer. When the frame is not complete it returns a
+//// `Decoder` holding its progress; `feed` that decoder the next bytes from
+//// the socket and it resumes where it stopped, so a reply arriving in many
+//// fragments is examined once, not once per fragment:
 ////
 //// ```gleam
-//// case resp_codec.decode(buffer) {
-////   Complete(value, rest) -> // use `value`, keep `rest` for the next reply
-////   Incomplete -> // read more bytes, append them to `buffer`, decode again
+//// case resp_codec.feed(decoder, bytes) {
+////   Complete(value, rest) -> // use `value`; `rest` starts the next frame
+////   Incomplete(decoder) -> // read more bytes and feed them to `decoder`
 ////   Invalid(reason) -> // the stream is corrupt: close the connection
 //// }
 //// ```
@@ -109,9 +110,43 @@ pub type DecodeError {
 pub type Decoded {
   /// One whole frame, and the unread bytes that follow it.
   Complete(value: Value, rest: BitArray)
-  /// The buffer is a valid start of a frame; more bytes are needed.
-  Incomplete
+  /// The bytes so far are a valid start of a frame. Pass the decoder more
+  /// bytes with `feed`.
+  Incomplete(Decoder)
   Invalid(DecodeError)
+}
+
+/// Progress through one frame: the bytes not yet consumed, the element being
+/// read, and the aggregates still open around it.
+pub opaque type Decoder {
+  Decoder(
+    buffer: BitArray,
+    element: Element,
+    open: List(Open),
+    depth: Int,
+    examined: Int,
+  )
+}
+
+type Element {
+  /// The next byte is a type marker.
+  AtMarker
+  /// Reading the line after `marker`; the first `scanned` bytes of the
+  /// buffer hold no CRLF.
+  InLine(marker: Int, scanned: Int)
+  /// Waiting for `length` payload bytes and their CRLF.
+  InPayload(marker: Int, length: Int)
+}
+
+type Open {
+  Open(kind: AggregateKind, remaining: Int, items: List(Value))
+}
+
+type AggregateKind {
+  ArrayKind
+  MapKind
+  SetKind
+  PushKind
 }
 
 const min_i64 = -9_223_372_036_854_775_808
@@ -145,250 +180,326 @@ fn header(marker: String, count: Int) -> BytesTree {
 /// frame: oversized lengths and malformed headers are rejected as soon as
 /// they are visible, without waiting for the bytes they announce.
 pub fn decode(buffer: BitArray) -> Decoded {
-  decode_at(buffer, 0)
+  feed(new_decoder(), buffer)
 }
 
-fn decode_at(buffer: BitArray, depth: Int) -> Decoded {
-  case buffer {
-    <<>> -> Incomplete
-    _ if depth > max_depth -> Invalid(NestingTooDeep)
-    <<"+", body:bytes>> -> text_line(body, SimpleString)
-    <<"-", body:bytes>> -> text_line(body, SimpleError)
-    <<":", body:bytes>> -> integer(body)
-    <<"$", body:bytes>> -> bulk(body)
-    <<"*", body:bytes>> -> aggregate(body, depth, ArrayKind)
-    <<"%", body:bytes>> -> aggregate(body, depth, MapKind)
-    <<"~", body:bytes>> -> aggregate(body, depth, SetKind)
-    <<">", body:bytes>> -> aggregate(body, depth, PushKind)
-    <<"_", body:bytes>> -> null(body)
-    <<"#", body:bytes>> -> boolean(body)
-    <<",", body:bytes>> -> double(body)
-    <<"(", body:bytes>> -> big_number(body)
-    <<"!", body:bytes>> -> blob_error(body)
-    <<"=", body:bytes>> -> verbatim(body)
-    <<marker, _:bits>> -> Invalid(UnknownMarker(marker))
-    // Fewer than eight bits: the first byte has not fully arrived.
-    _ -> Incomplete
+/// A decoder that has not read anything yet.
+pub fn new_decoder() -> Decoder {
+  Decoder(buffer: <<>>, element: AtMarker, open: [], depth: 0, examined: 0)
+}
+
+/// Appends `bytes` to what the decoder has buffered and continues decoding.
+pub fn feed(decoder: Decoder, bytes: BitArray) -> Decoded {
+  run(Decoder(..decoder, buffer: <<decoder.buffer:bits, bytes:bits>>))
+}
+
+/// How many bytes the decoder has examined since it was created. Every byte
+/// is examined at most once, however the input is fragmented, so this never
+/// exceeds the number of bytes fed.
+pub fn examined_bytes(decoder: Decoder) -> Int {
+  decoder.examined
+}
+
+fn run(decoder: Decoder) -> Decoded {
+  case decoder.element {
+    AtMarker -> at_marker(decoder)
+    InLine(marker:, scanned:) -> in_line(decoder, marker, scanned)
+    InPayload(marker:, length:) -> in_payload(decoder, marker, length)
+  }
+}
+
+fn at_marker(decoder: Decoder) -> Decoded {
+  case decoder.buffer {
+    <<>> -> Incomplete(decoder)
+    _ if decoder.depth > max_depth -> Invalid(NestingTooDeep)
+    <<marker, rest:bytes>> ->
+      case line_limit(marker) {
+        Ok(_) ->
+          run(
+            Decoder(
+              ..decoder,
+              buffer: rest,
+              element: InLine(marker:, scanned: 0),
+              examined: decoder.examined + 1,
+            ),
+          )
+        Error(Nil) -> Invalid(UnknownMarker(marker))
+      }
+    // Fewer than eight bits: the marker has not fully arrived.
+    _ -> Incomplete(decoder)
+  }
+}
+
+/// The longest line each marker allows before its CRLF, and the error for a
+/// longer one. `_` takes no payload and `#` a single character, so extra
+/// bytes there are rejected before any CRLF arrives.
+fn line_limit(marker: Int) -> Result(#(Int, DecodeError), Nil) {
+  case marker {
+    0x2B | 0x2D | 0x2C | 0x28 -> Ok(#(max_bulk_bytes, HeaderTooLong))
+    0x3A | 0x24 | 0x2A | 0x25 | 0x7E | 0x3E | 0x21 | 0x3D ->
+      Ok(#(max_header_bytes, HeaderTooLong))
+    0x5F -> Ok(#(0, UnexpectedPayload))
+    0x23 -> Ok(#(1, InvalidBoolean))
+    _ -> Error(Nil)
   }
 }
 
 // ── Lines ────────────────────────────────────────────────────────────
 
-type Line {
-  Line(text: BitArray, rest: BitArray)
-  NoLineYet
-  LineTooLong
+/// The outcome of looking for a CRLF. `steps` counts the bytes the scan
+/// examined, CRLF included.
+type Scan {
+  Found(line: BitArray, rest: BitArray, steps: Int)
+  /// No CRLF yet; resume scanning at `resume`.
+  NotYet(resume: Int, steps: Int)
+  TooLong
 }
 
-/// Splits `buffer` at its first CRLF. A line longer than `limit` bytes is
-/// rejected as soon as `limit + 1` bytes without a CRLF have arrived.
-fn split_line(buffer: BitArray, limit: Int) -> Line {
-  find_crlf(buffer, buffer, 0, limit)
+fn in_line(decoder: Decoder, marker: Int, scanned: Int) -> Decoded {
+  case line_limit(marker) {
+    Error(Nil) -> Invalid(UnknownMarker(marker))
+    Ok(#(limit, too_long)) ->
+      case scan(decoder.buffer, scanned, limit) {
+        TooLong -> Invalid(too_long)
+        NotYet(resume:, steps:) ->
+          Incomplete(
+            Decoder(
+              ..decoder,
+              element: InLine(marker:, scanned: resume),
+              examined: decoder.examined + steps,
+            ),
+          )
+        Found(line:, rest:, steps:) ->
+          Decoder(
+            ..decoder,
+            buffer: rest,
+            element: AtMarker,
+            examined: decoder.examined + steps,
+          )
+          |> line_value(marker, line)
+      }
+  }
 }
 
-fn find_crlf(buffer: BitArray, scan: BitArray, index: Int, limit: Int) -> Line {
-  case scan {
+/// Looks for CRLF in `buffer` from byte `from`, the bytes before it being
+/// known to hold none. A CR at the very end is left for the next scan, since
+/// its LF may be in the next fragment.
+fn scan(buffer: BitArray, from: Int, limit: Int) -> Scan {
+  case buffer {
+    <<_:bytes-size(from), unscanned:bytes>> ->
+      scan_loop(buffer, unscanned, from, limit, 0)
+    _ -> NotYet(resume: from, steps: 0)
+  }
+}
+
+fn scan_loop(
+  buffer: BitArray,
+  unscanned: BitArray,
+  index: Int,
+  limit: Int,
+  steps: Int,
+) -> Scan {
+  case unscanned {
     <<"\r\n", _:bytes>> ->
       case buffer {
-        <<text:bytes-size(index), "\r\n", rest:bytes>> -> Line(text, rest)
-        _ -> NoLineYet
+        <<line:bytes-size(index), "\r\n", rest:bytes>> ->
+          Found(line:, rest:, steps: steps + 2)
+        _ -> NotYet(resume: index, steps:)
       }
-    <<"\r">> | <<>> -> NoLineYet
-    <<_, _:bytes>> if index >= limit -> LineTooLong
-    <<_, rest:bytes>> -> find_crlf(buffer, rest, index + 1, limit)
-    _ -> NoLineYet
+    <<"\r">> | <<>> -> NotYet(resume: index, steps:)
+    <<_, _:bytes>> if index >= limit -> TooLong
+    <<_, tail:bytes>> -> scan_loop(buffer, tail, index + 1, limit, steps + 1)
+    _ -> NotYet(resume: index, steps:)
   }
 }
 
-/// Reads a line and hands its UTF-8 text to `next`.
-fn with_text(
-  body: BitArray,
-  limit: Int,
-  next: fn(String, BitArray) -> Decoded,
-) -> Decoded {
-  case split_line(body, limit) {
-    NoLineYet -> Incomplete
-    LineTooLong -> Invalid(HeaderTooLong)
-    Line(text, rest) ->
-      case bit_array.to_string(text) {
-        Ok(text) -> next(text, rest)
-        Error(Nil) -> Invalid(InvalidUtf8)
+fn line_value(decoder: Decoder, marker: Int, line: BitArray) -> Decoded {
+  use text <- with_utf8(line)
+  case marker {
+    // +
+    0x2B -> emit(decoder, SimpleString(text))
+    // -
+    0x2D -> emit(decoder, SimpleError(text))
+    // :
+    0x3A -> {
+      use n <- with_i64(text)
+      emit(decoder, Integer(n))
+    }
+    // ,
+    0x2C ->
+      case parse_double(text) {
+        Ok(value) -> emit(decoder, Double(value))
+        Error(Nil) -> Invalid(InvalidDouble(text))
       }
+    // (
+    0x28 ->
+      case is_signed_digits(text), int.parse(text) {
+        True, Ok(n) -> emit(decoder, BigNumber(n))
+        _, _ -> Invalid(InvalidInteger(text))
+      }
+    // _
+    0x5F -> emit(decoder, Null)
+    // #
+    0x23 ->
+      case text {
+        "t" -> emit(decoder, Boolean(True))
+        "f" -> emit(decoder, Boolean(False))
+        _ -> Invalid(InvalidBoolean)
+      }
+    // $
+    0x24 -> {
+      use length <- with_i64(text)
+      case length {
+        -1 -> emit(decoder, Null)
+        _ -> start_payload(decoder, marker, length)
+      }
+    }
+    // !
+    0x21 -> {
+      use length <- with_i64(text)
+      start_payload(decoder, marker, length)
+    }
+    // =
+    0x3D -> {
+      use length <- with_i64(text)
+      case length >= 0 && length < 4 {
+        True -> Invalid(InvalidVerbatim)
+        False -> start_payload(decoder, marker, length)
+      }
+    }
+    // * % ~ >
+    _ -> {
+      use count <- with_i64(text)
+      start_aggregate(decoder, aggregate_kind(marker), count)
+    }
   }
 }
 
-/// Reads a length or count line and hands the number to `next`.
-fn with_number(body: BitArray, next: fn(Int, BitArray) -> Decoded) -> Decoded {
-  use text, rest <- with_text(body, max_header_bytes)
+fn with_utf8(bytes: BitArray, next: fn(String) -> Decoded) -> Decoded {
+  case bit_array.to_string(bytes) {
+    Ok(text) -> next(text)
+    Error(Nil) -> Invalid(InvalidUtf8)
+  }
+}
+
+fn with_i64(text: String, next: fn(Int) -> Decoded) -> Decoded {
   case parse_i64(text) {
-    Ok(n) -> next(n, rest)
+    Ok(n) -> next(n)
     Error(Nil) -> Invalid(InvalidInteger(text))
-  }
-}
-
-fn text_line(body: BitArray, wrap: fn(String) -> Value) -> Decoded {
-  use text, rest <- with_text(body, max_bulk_bytes)
-  Complete(wrap(text), rest)
-}
-
-fn integer(body: BitArray) -> Decoded {
-  use n, rest <- with_number(body)
-  Complete(Integer(n), rest)
-}
-
-fn null(body: BitArray) -> Decoded {
-  case body {
-    <<"\r\n", rest:bytes>> -> Complete(Null, rest)
-    <<>> | <<"\r">> -> Incomplete
-    _ -> Invalid(UnexpectedPayload)
-  }
-}
-
-fn boolean(body: BitArray) -> Decoded {
-  case body {
-    <<"t\r\n", rest:bytes>> -> Complete(Boolean(True), rest)
-    <<"f\r\n", rest:bytes>> -> Complete(Boolean(False), rest)
-    <<>> | <<"t">> | <<"f">> | <<"t\r">> | <<"f\r">> -> Incomplete
-    _ -> Invalid(InvalidBoolean)
-  }
-}
-
-fn double(body: BitArray) -> Decoded {
-  use text, rest <- with_text(body, max_bulk_bytes)
-  case parse_double(text) {
-    Ok(value) -> Complete(Double(value), rest)
-    Error(Nil) -> Invalid(InvalidDouble(text))
-  }
-}
-
-fn big_number(body: BitArray) -> Decoded {
-  use text, rest <- with_text(body, max_bulk_bytes)
-  let digits = case text {
-    "-" <> digits | "+" <> digits -> digits
-    digits -> digits
-  }
-  case is_digits(digits), int.parse(text) {
-    True, Ok(n) -> Complete(BigNumber(n), rest)
-    _, _ -> Invalid(InvalidInteger(text))
   }
 }
 
 // ── Length-prefixed payloads ─────────────────────────────────────────
 
-fn bulk(body: BitArray) -> Decoded {
-  use length, rest <- with_number(body)
-  case length {
-    -1 -> Complete(Null, rest)
-    _ -> {
-      use payload, rest <- with_payload(length, rest)
-      Complete(BulkString(payload), rest)
-    }
-  }
-}
-
-fn blob_error(body: BitArray) -> Decoded {
-  use length, rest <- with_number(body)
-  use payload, rest <- with_payload(length, rest)
-  case bit_array.to_string(payload) {
-    Error(Nil) -> Invalid(InvalidUtf8)
-    Ok(text) ->
-      case string.split_once(text, " ") {
-        Ok(#(code, message)) -> Complete(BlobError(code, message), rest)
-        Error(Nil) -> Complete(BlobError(text, ""), rest)
-      }
-  }
-}
-
-fn verbatim(body: BitArray) -> Decoded {
-  use length, rest <- with_number(body)
-  case length >= 0 && length < 4 {
-    True -> Invalid(InvalidVerbatim)
-    False -> {
-      use payload, rest <- with_payload(length, rest)
-      case payload {
-        <<format:bytes-size(3), ":", data:bytes>> ->
-          case bit_array.to_string(format) {
-            Ok(format) -> Complete(Verbatim(format, data), rest)
-            Error(Nil) -> Invalid(InvalidUtf8)
-          }
-        _ -> Invalid(InvalidVerbatim)
-      }
-    }
-  }
-}
-
-/// Takes `length` bytes followed by CRLF. A missing CRLF is reported only
-/// once the bytes where it belongs have arrived.
-fn with_payload(
-  length: Int,
-  body: BitArray,
-  next: fn(BitArray, BitArray) -> Decoded,
-) -> Decoded {
+fn start_payload(decoder: Decoder, marker: Int, length: Int) -> Decoded {
   case length {
     _ if length < 0 -> Invalid(InvalidLength(length))
     _ if length > max_bulk_bytes -> Invalid(BulkTooLarge(length))
+    _ -> run(Decoder(..decoder, element: InPayload(marker:, length:)))
+  }
+}
+
+/// Waits for `length` bytes and their CRLF. A missing CRLF is reported only
+/// once the bytes where it belongs have arrived.
+fn in_payload(decoder: Decoder, marker: Int, length: Int) -> Decoded {
+  case decoder.buffer {
+    <<payload:bytes-size(length), "\r\n", rest:bytes>> ->
+      Decoder(
+        ..decoder,
+        buffer: rest,
+        element: AtMarker,
+        examined: decoder.examined + length + 2,
+      )
+      |> payload_value(marker, payload)
     _ ->
-      case body {
-        <<payload:bytes-size(length), "\r\n", rest:bytes>> ->
-          next(payload, rest)
-        _ ->
-          case bit_array.byte_size(body) >= length + 2 {
-            True -> Invalid(MissingTerminator)
-            False -> Incomplete
-          }
+      case bit_array.byte_size(decoder.buffer) >= length + 2 {
+        True -> Invalid(MissingTerminator)
+        False -> Incomplete(decoder)
       }
+  }
+}
+
+fn payload_value(decoder: Decoder, marker: Int, payload: BitArray) -> Decoded {
+  case marker {
+    // !
+    0x21 -> {
+      use text <- with_utf8(payload)
+      case string.split_once(text, " ") {
+        Ok(#(code, message)) -> emit(decoder, BlobError(code:, message:))
+        Error(Nil) -> emit(decoder, BlobError(code: text, message: ""))
+      }
+    }
+    // =
+    0x3D ->
+      case payload {
+        <<format:bytes-size(3), ":", data:bytes>> -> {
+          use format <- with_utf8(format)
+          emit(decoder, Verbatim(format:, data:))
+        }
+        _ -> Invalid(InvalidVerbatim)
+      }
+    // $
+    _ -> emit(decoder, BulkString(payload))
   }
 }
 
 // ── Aggregates ───────────────────────────────────────────────────────
 
-type AggregateKind {
-  ArrayKind
-  MapKind
-  SetKind
-  PushKind
-}
-
-fn aggregate(body: BitArray, depth: Int, kind: AggregateKind) -> Decoded {
-  use count, rest <- with_number(body)
-  case count, kind {
-    -1, ArrayKind -> Complete(Null, rest)
-    _, _ if count < 0 -> Invalid(InvalidLength(count))
-    _, _ if count > max_aggregate_count -> Invalid(AggregateTooLarge(count))
-    _, MapKind -> {
-      use items, rest <- elements(rest, depth + 1, 2 * count, [])
-      Complete(Map(pairs(items, [])), rest)
-    }
-    _, ArrayKind -> {
-      use items, rest <- elements(rest, depth + 1, count, [])
-      Complete(Array(items), rest)
-    }
-    _, SetKind -> {
-      use items, rest <- elements(rest, depth + 1, count, [])
-      Complete(Set(items), rest)
-    }
-    _, PushKind -> {
-      use items, rest <- elements(rest, depth + 1, count, [])
-      Complete(Push(items), rest)
-    }
+fn aggregate_kind(marker: Int) -> AggregateKind {
+  case marker {
+    0x25 -> MapKind
+    0x7E -> SetKind
+    0x3E -> PushKind
+    _ -> ArrayKind
   }
 }
 
-fn elements(
-  buffer: BitArray,
-  depth: Int,
-  remaining: Int,
-  acc: List(Value),
-  next: fn(List(Value), BitArray) -> Decoded,
+fn start_aggregate(
+  decoder: Decoder,
+  kind: AggregateKind,
+  count: Int,
 ) -> Decoded {
-  case remaining {
-    0 -> next(list.reverse(acc), buffer)
-    _ ->
-      case decode_at(buffer, depth) {
-        Complete(value, rest) ->
-          elements(rest, depth, remaining - 1, [value, ..acc], next)
-        other -> other
-      }
+  case count, kind {
+    -1, ArrayKind -> emit(decoder, Null)
+    _, _ if count < 0 -> Invalid(InvalidLength(count))
+    _, _ if count > max_aggregate_count -> Invalid(AggregateTooLarge(count))
+    0, _ -> emit(decoder, close_aggregate(kind, []))
+    _, MapKind ->
+      open_aggregate(decoder, Open(kind:, remaining: 2 * count, items: []))
+    _, _ -> open_aggregate(decoder, Open(kind:, remaining: count, items: []))
+  }
+}
+
+fn open_aggregate(decoder: Decoder, open: Open) -> Decoded {
+  run(
+    Decoder(..decoder, open: [open, ..decoder.open], depth: decoder.depth + 1),
+  )
+}
+
+/// Hands a finished value to the innermost open aggregate, closing every
+/// aggregate it completes, or returns it when no aggregate is open.
+fn emit(decoder: Decoder, value: Value) -> Decoded {
+  case decoder.open {
+    [] -> Complete(value, decoder.buffer)
+    [Open(kind:, remaining: 1, items:), ..outer] ->
+      Decoder(..decoder, open: outer, depth: decoder.depth - 1)
+      |> emit(close_aggregate(kind, list.reverse([value, ..items])))
+    [Open(kind:, remaining:, items:), ..outer] ->
+      run(
+        Decoder(..decoder, open: [
+          Open(kind:, remaining: remaining - 1, items: [value, ..items]),
+          ..outer
+        ]),
+      )
+  }
+}
+
+fn close_aggregate(kind: AggregateKind, items: List(Value)) -> Value {
+  case kind {
+    ArrayKind -> Array(items)
+    MapKind -> Map(pairs(items, []))
+    SetKind -> Set(items)
+    PushKind -> Push(items)
   }
 }
 
@@ -405,11 +516,7 @@ fn pairs(
 // ── Numbers ──────────────────────────────────────────────────────────
 
 fn parse_i64(text: String) -> Result(Int, Nil) {
-  let digits = case text {
-    "-" <> digits | "+" <> digits -> digits
-    digits -> digits
-  }
-  use <- bool.guard(!is_digits(digits), Error(Nil))
+  use <- bool.guard(!is_signed_digits(text), Error(Nil))
   use n <- result.try(int.parse(text))
   case n >= min_i64 && n <= max_i64 {
     True -> Ok(n)
@@ -472,6 +579,14 @@ fn or_zero(digits: String) -> String {
   case digits {
     "" -> "0"
     _ -> digits
+  }
+}
+
+/// Digits with an optional leading sign.
+fn is_signed_digits(text: String) -> Bool {
+  case text {
+    "-" <> digits | "+" <> digits -> is_digits(digits)
+    digits -> is_digits(digits)
   }
 }
 

@@ -35,7 +35,7 @@ import skeg_client/error.{
   TrailingData, TransportFailed, UnexpectedReply, UnsolicitedData,
 }
 import skeg_client/resp_codec.{
-  type Value, BlobError, Complete, Incomplete, Invalid, Map, SimpleError,
+  type Decoder, type Value, Complete, Incomplete, Invalid, Map,
 }
 
 /// How to reach and authenticate with a server. Build it with `new`.
@@ -161,7 +161,7 @@ pub fn connect(config: Config) -> Result(Connection, Error) {
 
 /// Sends a command, given as its arguments, and returns the reply. A
 /// top-level error reply becomes `Error(ServerError(..))`; errors nested in
-/// an aggregate stay values.
+/// an aggregate, such as per-element batch results, stay values.
 pub fn command(
   connection: Connection,
   arguments: List(BitArray),
@@ -310,7 +310,7 @@ fn exchange(
     PeerGone -> Error(NotSent(ConnectionClosed))
     Idle ->
       case ffi_send(owner.socket, request, remaining) {
-        Ok(Nil) -> read_reply(owner, <<>>, deadline)
+        Ok(Nil) -> read_reply(owner, resp_codec.new_decoder(), 0, deadline)
         Error(error) -> Error(OutcomeUnknown(unknown_reason(error)))
       }
   }
@@ -318,36 +318,33 @@ fn exchange(
 
 fn read_reply(
   owner: Owner,
-  buffer: BitArray,
+  decoder: Decoder,
+  received: Int,
   deadline: Int,
 ) -> Result(Value, Error) {
   let remaining = int.max(deadline - ffi_monotonic_ms(), 0)
   case ffi_recv(owner.socket, remaining) {
     Error(error) -> Error(OutcomeUnknown(unknown_reason(error)))
     Ok(chunk) -> {
-      let buffer = <<buffer:bits, chunk:bits>>
+      let received = received + bit_array.byte_size(chunk)
       use <- bool.guard(
-        bit_array.byte_size(buffer) > owner.max_reply_bytes,
+        received > owner.max_reply_bytes,
         Error(OutcomeUnknown(ReplyTooLarge)),
       )
-      // shortcut: each read decodes the buffer from its start, which is
-      // quadratic for a large aggregate arriving in many small reads; keep
-      // the decoder's position if that shows up in profiles.
-      case resp_codec.decode(buffer) {
+      case resp_codec.feed(decoder, chunk) {
         Complete(value, <<>>) -> top_level(value)
         Complete(_, _) -> Error(OutcomeUnknown(TrailingData))
         Invalid(reason) -> Error(OutcomeUnknown(MalformedReply(reason)))
-        Incomplete -> read_reply(owner, buffer, deadline)
+        Incomplete(decoder) -> read_reply(owner, decoder, received, deadline)
       }
     }
   }
 }
 
 fn top_level(value: Value) -> Result(Value, Error) {
-  case value {
-    SimpleError(line) -> Error(error.from_error_line(line))
-    BlobError(code:, message:) -> Error(ServerError(code:, message:))
-    _ -> Ok(value)
+  case error.from_reply(value) {
+    Ok(error) -> Error(error)
+    Error(Nil) -> Ok(value)
   }
 }
 

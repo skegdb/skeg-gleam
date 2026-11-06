@@ -10,6 +10,8 @@ pub type Step {
   Pause(milliseconds: Int)
   /// Read `length` bytes and send back `reply(request)`.
   Respond(length: Int, reply: fn(BitArray) -> BitArray)
+  /// Fail if the client sends any byte within this many milliseconds.
+  ExpectSilence(milliseconds: Int)
   /// Wait until the client closes the connection.
   ExpectClosed
   Close

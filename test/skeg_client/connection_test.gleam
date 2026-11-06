@@ -10,9 +10,11 @@ import skeg_client/error.{
   UnexpectedReply, UnsolicitedData,
 }
 import skeg_client/resp_codec.{
-  Array, BulkString, SimpleError, SimpleString, UnknownMarker,
+  Array, BlobError, BulkString, SimpleError, SimpleString, UnknownMarker,
 }
-import skeg_client/test_peer.{Close, Expect, ExpectClosed, Pause, Respond, Send}
+import skeg_client/test_peer.{
+  Close, Expect, ExpectClosed, ExpectSilence, Pause, Respond, Send,
+}
 
 const hello = <<"*2\r\n$5\r\nHELLO\r\n$1\r\n3\r\n">>
 
@@ -44,7 +46,11 @@ pub fn refused_credentials_fail_and_close_the_socket_test() {
   assert connection.new("127.0.0.1", peer.port)
     |> connection.credentials(username: "alice", password: "secret")
     |> connection.connect
-    == Error(ServerError("WRONGPASS", "invalid username-password pair"))
+    == Error(ServerError(
+      "WRONGPASS",
+      "invalid username-password pair",
+      SimpleError("WRONGPASS invalid username-password pair"),
+    ))
   assert test_peer.outcome(peer) == Ok(Nil)
 }
 
@@ -142,6 +148,18 @@ pub fn reply_larger_than_the_limit_is_rejected_test() {
   assert test_peer.outcome(peer) == Ok(Nil)
 }
 
+pub fn reply_over_the_limit_in_small_fragments_is_rejected_test() {
+  let fragments = list.repeat([Send(<<"abcd">>), Pause(10)], 5) |> list.flatten
+  let peer =
+    handshake_then([Expect(get_a), Send(<<"$20\r\n">>), Pause(10), ..fragments])
+  let assert Ok(conn) =
+    connection.new("127.0.0.1", peer.port)
+    |> connection.max_reply_bytes(16)
+    |> connection.connect
+  assert connection.command(conn, [<<"GET">>, <<"a">>])
+    == Error(OutcomeUnknown(ReplyTooLarge))
+}
+
 // ── Errors and the state of the connection afterwards ────────────────
 
 pub fn server_error_leaves_the_connection_usable_test() {
@@ -154,7 +172,11 @@ pub fn server_error_leaves_the_connection_usable_test() {
     ])
   let conn = open(peer, 1000)
   assert connection.command(conn, [<<"GET">>, <<"a">>])
-    == Error(ServerError("ERR", "unknown command"))
+    == Error(ServerError(
+      "ERR",
+      "unknown command",
+      SimpleError("ERR unknown command"),
+    ))
   assert connection.command(conn, [<<"PING">>]) == Ok(SimpleString("PONG"))
   assert test_peer.outcome(peer) == Ok(Nil)
   connection.close(conn)
@@ -165,7 +187,11 @@ pub fn blob_error_is_a_server_error_test() {
     handshake_then([Expect(get_a), Send(<<"!21\r\nSYNTAX invalid syntax\r\n">>)])
   let conn = open(peer, 1000)
   assert connection.command(conn, [<<"GET">>, <<"a">>])
-    == Error(ServerError("SYNTAX", "invalid syntax"))
+    == Error(ServerError(
+      "SYNTAX",
+      "invalid syntax",
+      BlobError("SYNTAX", "invalid syntax"),
+    ))
   connection.close(conn)
 }
 
@@ -173,7 +199,7 @@ pub fn error_line_without_a_message_keeps_its_code_test() {
   let peer = handshake_then([Expect(get_a), Send(<<"-NOAUTH\r\n">>)])
   let conn = open(peer, 1000)
   assert connection.command(conn, [<<"GET">>, <<"a">>])
-    == Error(ServerError("NOAUTH", ""))
+    == Error(ServerError("NOAUTH", "", SimpleError("NOAUTH")))
   connection.close(conn)
 }
 
@@ -237,6 +263,8 @@ pub fn request_whose_deadline_passes_in_the_queue_is_not_sent_test() {
       Expect(ping),
       Pause(300),
       Send(<<"+PONG\r\n">>),
+      // The expired request must not follow once the first is answered.
+      ExpectSilence(300),
       Expect(ping),
       Send(<<"+PONG\r\n">>),
     ])
@@ -249,6 +277,7 @@ pub fn request_whose_deadline_passes_in_the_queue_is_not_sent_test() {
   assert connection.command_within(conn, [<<"GET">>, <<"a">>], 100)
     == Error(NotSent(DeadlineExceeded))
   assert process.receive(first, 2000) == Ok(Ok(SimpleString("PONG")))
+  process.sleep(400)
   assert connection.command(conn, [<<"PING">>]) == Ok(SimpleString("PONG"))
   assert test_peer.outcome(peer) == Ok(Nil)
   connection.close(conn)
@@ -291,19 +320,63 @@ pub fn closed_connection_rejects_requests_without_sending_test() {
   assert test_peer.outcome(peer) == Ok(Nil)
 }
 
-// ── Retry classification ─────────────────────────────────────────────
+// ── Error classification ─────────────────────────────────────────────
 
-pub fn only_refusals_and_unsent_requests_are_retryable_test() {
-  assert error.is_retryable(ServerError("BACKPRESSURE", "ingress budget full"))
-  assert error.is_retryable(ServerError("RATELIMITED", "try again later"))
-  assert error.is_retryable(NotSent(DeadlineExceeded))
-  assert !error.is_retryable(ServerError("ERR", "tenant vector quota exceeded"))
-  assert !error.is_retryable(ServerError("BACKPRESSUREX", ""))
-  assert !error.is_retryable(NotSent(ConnectionClosed))
-  assert !error.is_retryable(NotSent(UnsolicitedData))
-  assert !error.is_retryable(OutcomeUnknown(Timeout))
-  assert !error.is_retryable(OutcomeUnknown(PeerClosed))
-  assert !error.is_retryable(ConnectFailed("econnrefused"))
+pub fn only_requests_never_sent_prove_nothing_was_applied_test() {
+  assert error.nothing_applied(ConnectFailed("econnrefused"))
+  assert error.nothing_applied(NotSent(DeadlineExceeded))
+  assert error.nothing_applied(NotSent(ConnectionClosed))
+  assert error.nothing_applied(NotSent(UnsolicitedData))
+  assert !error.nothing_applied(backpressure())
+  assert !error.nothing_applied(ServerError(
+    "ERR",
+    "bad",
+    SimpleError("ERR bad"),
+  ))
+  assert !error.nothing_applied(OutcomeUnknown(Timeout))
+  assert !error.nothing_applied(OutcomeUnknown(PeerClosed))
+  assert !error.nothing_applied(UnexpectedReply(SimpleString("OK")))
+}
+
+pub fn temporary_refusals_are_named_by_the_server_test() {
+  assert error.is_temporary(backpressure())
+  assert error.is_temporary(ServerError(
+    "RATELIMITED",
+    "try again later",
+    SimpleError("RATELIMITED try again later"),
+  ))
+  assert !error.is_temporary(ServerError(
+    "ERR",
+    "tenant vector quota exceeded",
+    SimpleError("ERR tenant vector quota exceeded"),
+  ))
+  assert !error.is_temporary(ServerError(
+    "BACKPRESSUREX",
+    "",
+    SimpleError("BACKPRESSUREX"),
+  ))
+  assert !error.is_temporary(NotSent(DeadlineExceeded))
+  assert !error.is_temporary(OutcomeUnknown(Timeout))
+}
+
+pub fn error_reply_keeps_word_message_and_reply_test() {
+  assert error.from_reply(SimpleError("BACKPRESSURE ingress budget: full"))
+    == Ok(ServerError(
+      "BACKPRESSURE",
+      "ingress budget: full",
+      SimpleError("BACKPRESSURE ingress budget: full"),
+    ))
+  assert error.from_reply(BlobError("ERR", "x"))
+    == Ok(ServerError("ERR", "x", BlobError("ERR", "x")))
+  assert error.from_reply(SimpleString("OK")) == Error(Nil)
+}
+
+fn backpressure() -> error.Error {
+  ServerError(
+    "BACKPRESSURE",
+    "ingress budget: full",
+    SimpleError("BACKPRESSURE ingress budget: full"),
+  )
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
