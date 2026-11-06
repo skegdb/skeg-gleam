@@ -16,4 +16,4 @@ tar -xf "$tarball" -C "$here/build/tarball"
 tar -xzf "$here/build/tarball/contents.tar.gz" -C "$pkg"
 echo "package $(shasum -a 256 "$tarball" | cut -d' ' -f1) $tarball"
 cd "$here"
-exec gleam run
+exec gleam run -m integration
