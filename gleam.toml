@@ -1,6 +1,7 @@
 name = "skeg_client"
 version = "0.1.0"
 target = "erlang"
+gleam = ">= 1.19.0"
 
 description = "Gleam client for skeg (binary protocol + RESP3)."
 licences = ["Apache-2.0"]

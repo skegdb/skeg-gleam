@@ -1,1 +1,0 @@
--record(hit, {id :: integer(), score :: float()}).

@@ -1,1 +1,0 @@
--record(connect_error, {reason :: binary()}).

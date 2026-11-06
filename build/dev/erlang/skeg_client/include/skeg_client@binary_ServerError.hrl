@@ -1,1 +1,0 @@
--record(server_error, {code :: integer(), message :: binary()}).
