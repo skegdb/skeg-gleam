@@ -220,6 +220,15 @@ pub fn peer_closing_mid_reply_closes_the_connection_test() {
     == Error(NotSent(ConnectionClosed))
 }
 
+pub fn peer_closing_while_idle_stops_the_next_request_before_it_is_sent_test() {
+  let peer = handshake_then([Close])
+  let conn = open(peer, 1000)
+  assert test_peer.outcome(peer) == Ok(Nil)
+  process.sleep(50)
+  assert connection.command(conn, [<<"GET">>, <<"a">>])
+    == Error(NotSent(ConnectionClosed))
+}
+
 pub fn late_reply_never_reaches_the_next_request_test() {
   let peer =
     handshake_then([Expect(get_a), Pause(400), Send(<<"$4\r\nlate\r\n">>)])

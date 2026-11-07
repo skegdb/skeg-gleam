@@ -368,4 +368,13 @@ MUTANTS = [
      "    _ -> Ok(list.reverse(acc))\n  }\n}\n\nfn guard(",
      ["vector_of_a_length_not_divisible_by_four_is_unexpected_test",
       "stored_nan_is_unexpected_test"]),
+    # A close by the peer while no request is pending is seen before sending.
+    ("conn:idle-close-ignored", "src/skeg_client_ffi.erl",
+     "{error, _} -> peer_gone",
+     "{error, _} -> idle",
+     ["peer_closing_while_idle_stops_the_next_request_before_it_is_sent_test"]),
+    ("conn:idle-close-unknown", N,
+     "PeerGone -> Error(NotSent(ConnectionClosed))",
+     "PeerGone -> Error(OutcomeUnknown(PeerClosed))",
+     ["peer_closing_while_idle_stops_the_next_request_before_it_is_sent_test"]),
 ]
