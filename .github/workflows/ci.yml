@@ -7,3 +7,6 @@ on:
 jobs:
   ci:
     uses: skegdb/.github/.github/workflows/gleam-ci.yml@main
+    with:
+      gleam_version: "1.19.2"
+      otp_version: "29.1"
