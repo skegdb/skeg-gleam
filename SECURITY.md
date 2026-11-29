@@ -1,12 +1,12 @@
 # Security policy
 
-See [skegdb/.github/SECURITY.md](https://github.com/skegdb/.github/blob/main/SECURITY.md)
-for the organization-wide policy.
+Report vulnerabilities through
+[Skeg’s private vulnerability reporting form](https://github.com/skegdb/skeg/security/advisories/new).
+Name the affected component (Skeg for Gleam) and version. Include the Skeg server
+version if relevant, the deployment context, steps to reproduce and the
+potential impact. Remove credentials and private data from attachments.
 
-Short version: **do NOT open a public issue with exploit details.**
-Open a brief "Security" issue here saying you have a finding and the
-maintainer will move the conversation to a private channel.
+Keep vulnerability details out of public issues. Use the private report
+for follow-up and coordinated disclosure.
 
-A dedicated `security@` mailbox will be activated in the coming days;
-until then, the GitHub issue tracker is the only entry point.
-
+Use the [issue tracker](https://github.com/skegdb/skeg-gleam/issues) for general non-sensitive bugs.
