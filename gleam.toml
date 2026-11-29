@@ -1,5 +1,5 @@
 name = "skeg_client"
-version = "0.1.0"
+version = "1.0.0"
 target = "erlang"
 gleam = ">= 1.19.0"
 
