@@ -1,0 +1,14 @@
+name = "skeg_client_integration"
+version = "0.1.0"
+target = "erlang"
+gleam = ">= 1.19.0"
+
+# Live checks of skeg_client against a real skeg server. `run.sh` builds the
+# package tarball and unpacks it into build/package-under-test, so these
+# checks exercise the published file set, not the working tree.
+
+[dependencies]
+skeg_client = { path = "build/package-under-test" }
+gleam_stdlib = ">= 1.0.0 and < 2.0.0"
+gleam_erlang = ">= 1.3.0 and < 2.0.0"
+gleeunit = ">= 1.11.0 and < 2.0.0"

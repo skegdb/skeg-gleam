@@ -1,1 +1,0 @@
--record(socket, {handle :: skeg_client@binary:sock_handle()}).

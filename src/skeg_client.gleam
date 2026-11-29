@@ -1,35 +1,40 @@
-//// skeg_client: Gleam client for the skeg KV+vector store.
+//// Gleam client for skeg, a key-value and vector store.
 ////
-//// Two transports share a single error type:
-////   - `skeg_client/binary`: native skeg-proto on port 7379
-////   - `skeg_client/resp3`:  RESP2/3 wire (Redis-compat) on port 6379
+//// Connect over RESP3 and use the command modules:
 ////
-//// Quick start (binary):
+//// ```gleam
+//// import skeg_client/connection
+//// import skeg_client/kv
+//// import skeg_client/vector
 ////
-////   import skeg_client/binary
-////   let assert Ok(client) = binary.connect("127.0.0.1", 7379)
-////   let assert Ok(Nil) = binary.set(client, <<"hello">>, <<"world">>)
-////   let assert Ok(Some(value)) = binary.get(client, <<"hello">>)
-////   let assert Ok(Nil) = binary.close(client)
+//// pub fn main() {
+////   let assert Ok(conn) =
+////     connection.new("127.0.0.1", 6379)
+////     |> connection.credentials(username: "alice", password: "secret")
+////     |> connection.connect
+////   let assert Ok(Nil) = kv.set(conn, <<"greeting">>, <<"hello">>)
+////   let assert Ok(Nil) = vector.create(conn, vector.index("docs", 4))
+////   let assert Ok(Nil) = vector.set(conn, "docs", 1, [0.1, 0.2, 0.3, 0.4])
+////   let assert Ok(hits) =
+////     vector.search(conn, "docs", vector.query([0.1, 0.2, 0.3, 0.4], 5))
+////   connection.close(conn)
+//// }
+//// ```
 ////
-//// Status: alpha. The binary client covers PING, GET, SET, DEL, MGET,
-//// VINDEX CREATE/DROP, VSET, VGET, VDEL, VSEARCH. RESP3 client covers
-//// PING, GET, SET, DEL, INCR/DECR + SKEG.STATS. Tenant AUTH (HELLO AUTH)
-//// is a follow-up.
+//// - `skeg_client/connection`: connecting, authentication, deadlines.
+//// - `skeg_client/kv`: GET, SET, DEL, MGET, INCR.
+//// - `skeg_client/vector`: indexes, rows, batches and search.
+//// - `skeg_client/server`: PING, capabilities and the connection's tenant.
+//// - `skeg_client/error`: what each error proves about the request.
+////
+//// `skeg_client/binary` speaks skeg's native protocol. It has no
+//// authentication and covers only the commands listed in its module.
 
-import skeg_client/binary
-import skeg_client/resp3
+import skeg_client/connection.{type Connection}
+import skeg_client/error.{type Error}
 
-pub type SkegError =
-  binary.SkegError
-
-pub type Hit =
-  binary.Hit
-
-pub fn connect_binary(host: String, port: Int) {
-  binary.connect(host, port)
-}
-
-pub fn connect_resp(host: String, port: Int) {
-  resp3.connect(host, port)
+/// Connects without credentials and with the default timeouts. Use
+/// `skeg_client/connection` to set credentials or timeouts.
+pub fn connect(host: String, port: Int) -> Result(Connection, Error) {
+  connection.new(host, port) |> connection.connect
 }

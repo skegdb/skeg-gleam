@@ -1,8 +1,13 @@
-//// Binary-protocol client (skeg-proto).
+//// Client for skeg's native binary protocol (native v1 frames).
 ////
-//// Wire format mirrors the Python `skeg/_wire.py`: 24-byte header,
-//// little-endian throughout. See FEATURES.md §6.1 for the canonical
-//// reference.
+//// Native v1 has no authentication: use it only on a server without tenant
+//// auth. On a skeg 0.8 server, `vindex_create` over v1 creates durable disk
+//// indexes of kind `KindInt8` only; `BackendFlat`, `KindF32` and
+//// `KindBinary` are refused by the server with `ServerError`. Use the RESP3
+//// modules (`skeg_client/vector`) for other index kinds, flat indexes,
+//// payloads, filters and batches.
+////
+//// Frames have a 24-byte header, little-endian throughout.
 
 import gleam/bit_array
 import gleam/list
@@ -16,6 +21,15 @@ pub type SkegError {
   IoError(reason: String)
   ProtocolError(reason: String)
   ServerError(code: Int, message: String)
+}
+
+/// Does this native error code mean "send the same request again is
+/// worth doing"? Only `err_backpressure` (0x04) is retryable. A code
+/// this build does not recognise is NOT retryable: guessing that an
+/// unknown refusal clears on its own is how a client loops on a
+/// permanent one. Mirrors `ErrCode::is_retryable` in skeg-proto.
+pub fn is_retryable(code: Int) -> Bool {
+  code == err_backpressure
 }
 
 // ── opaque socket handle ─────────────────────────────────────────────
@@ -70,7 +84,20 @@ const version = 1
 
 const header_len = 24
 
-const err_not_found = 0x01
+// ── native error codes (mirror skeg-proto::ErrCode) ────────────────────
+//
+// skeg-server 0.8.0 adds a fourth code, `Backpressure` (0x04): the only
+// one that means "send the same request again". The other three keep
+// their bytes unchanged and stay permanent. See
+// skeg/docs/observability.md, "What a refusal tells a client".
+
+pub const err_not_found = 0x01
+
+pub const err_invalid_request = 0x02
+
+pub const err_internal = 0x03
+
+pub const err_backpressure = 0x04
 
 // ── public client API ────────────────────────────────────────────────
 
@@ -607,7 +634,12 @@ fn read_shard_rows(
   }
 }
 
-fn decode_err(body: BitArray) -> SkegError {
+/// Decode an `op_err` response body into a `ServerError`. Public so the
+/// wire-level decoding of the error-code byte (including codes this
+/// build does not recognise, such as a future addition past
+/// `err_backpressure`) can be exercised directly in tests without a
+/// live server.
+pub fn decode_err(body: BitArray) -> SkegError {
   case body {
     <<code:size(8), msg_len:size(8), rest:bytes>> ->
       case bit_array.slice(rest, 0, msg_len) {
